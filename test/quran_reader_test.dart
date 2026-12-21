@@ -1,0 +1,181 @@
+import 'package:falah/app_controller.dart';
+import 'package:falah/features.dart';
+import 'package:falah/translations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Regression tests for the surah-reader red error (v1.0.0+7): the reader
+/// body was `Obx(() => ListView.builder(...))` and the Rx values
+/// (font size / translation toggles) were only read inside the lazy
+/// itemBuilder, which runs after the Obx builder returns. GetX therefore
+/// saw an Obx that tracked no observable and threw "the improper use of a
+/// GetX has been detected" -> red error screen, surah unreadable.
+/// The reader must read its Rx values synchronously in the Obx builder.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late List<Surah> surahs;
+
+  // Load the 4 MB asset in real async: rootBundle inside a testWidgets
+  // fake-async zone never completes.
+  setUpAll(() async {
+    surahs = await QuranData.load();
+  });
+
+  Future<void> init() async {
+    await initializeDateFormatting('bn');
+    await initializeDateFormatting('en');
+    Get.testMode = true;
+    SharedPreferences.setMockInitialValues({});
+    final app = Get.put(AppController(), permanent: true);
+    await app.load();
+  }
+
+  Future<void> cleanup(WidgetTester tester) async {
+    // Let route/sheet animations finish so the next test's fake clock
+    // does not run an animation controller backwards.
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 2));
+    await Get.deleteAll(force: true);
+    Get.reset();
+    tester.view.reset();
+  }
+
+  Future<void> pumpReader(
+    WidgetTester tester,
+    Surah surah, {
+    int? ayah,
+    Size size = const Size(390, 844),
+    Locale locale = const Locale('bn'),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: AppTranslations(),
+        locale: locale,
+        fallbackLocale: const Locale('en'),
+        home: SurahReader(surah: surah, ayah: ayah),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  testWidgets('Quran tab list -> tap surah -> reader -> back', (tester) async {
+    await init();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: AppTranslations(),
+        locale: const Locale('bn'),
+        fallbackLocale: const Locale('en'),
+        home: const QuranView(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+
+    // First surah tile (Al-Fatihah) opens the reader.
+    await tester.tap(find.textContaining(surahs[0].nameEn).first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(SurahReader), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(QuranView), findsOneWidget);
+    await cleanup(tester);
+  });
+
+  testWidgets('reader opens short surah (Ikhlas) without red error',
+      (tester) async {
+    await init();
+    await pumpReader(tester, surahs[111]);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(SurahReader), findsOneWidget);
+    expect(find.textContaining('112.'), findsWidgets);
+    await cleanup(tester);
+  });
+
+  testWidgets('reader opens long surah (Baqarah) and scrolls', (tester) async {
+    await init();
+    await pumpReader(tester, surahs[1]);
+    expect(tester.takeException(), isNull);
+    await tester.drag(find.byType(ListView), const Offset(0, -1200));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await cleanup(tester);
+  });
+
+  testWidgets('reader opens Kahf, Ayatul Kursi jump, small phone',
+      (tester) async {
+    await init();
+    await pumpReader(tester, surahs[17], size: const Size(320, 640));
+    expect(tester.takeException(), isNull);
+    await cleanup(tester);
+
+    await init();
+    await pumpReader(tester, surahs[1], ayah: 255);
+    expect(tester.takeException(), isNull);
+    await cleanup(tester);
+  });
+
+  testWidgets('font sheet slider + toggles update reader live',
+      (tester) async {
+    await init();
+    await pumpReader(tester, surahs[111]);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byIcon(Icons.text_fields));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(Slider), findsOneWidget);
+
+    final c = Get.find<AppController>();
+    final before = c.quranFontSize.value;
+    await tester.drag(find.byType(Slider), const Offset(60, 0));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(c.quranFontSize.value, isNot(before));
+
+    // Toggle translation + transliteration off/on.
+    for (final sw in find.byType(Switch).evaluate().toList()) {
+      await tester.tap(find.byWidget(sw.widget));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    }
+    await tester.tapAt(const Offset(20, 60)); // dismiss sheet
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.takeException(), isNull);
+    await cleanup(tester);
+  });
+
+  testWidgets('tap ayah saves bookmark; English locale renders',
+      (tester) async {
+    await init();
+    await pumpReader(tester, surahs[111], locale: const Locale('en'));
+    expect(tester.takeException(), isNull);
+    final c = Get.find<AppController>();
+    c.bangla.value = false;
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byType(Card).first);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(c.lastSurah.value, 112);
+    await cleanup(tester);
+  });
+}

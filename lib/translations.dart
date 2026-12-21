@@ -51,6 +51,18 @@ class AppTranslations extends Translations {
       'scheduled': 'আগামী ৭ দিনে নির্ধারিত reminder',
       'notif_web_note':
           'Notification শুধু Android app-এ কাজ করে, browser-এ নয়।',
+      'quran': 'কুরআন',
+      'search_surah': 'সূরা খুঁজুন (নাম বা নম্বর)',
+      'last_read': 'শেষ পড়া',
+      'ayatul_kursi': 'আয়াতুল কুরসি',
+      'meccan': 'মাক্কী',
+      'medinan': 'মাদানী',
+      'ayahs': 'আয়াত',
+      'font_size': 'আরবি লেখার আকার',
+      'show_transliteration': 'উচ্চারণ দেখান',
+      'show_translation': 'বাংলা অর্থ দেখান',
+      'retry': 'আবার চেষ্টা করুন',
+      'quran_load_error': 'কুরআনের তথ্য লোড করা যায়নি। আবার চেষ্টা করুন।',
     },
     'en': {
       'app_name': 'Falah',
@@ -100,6 +112,18 @@ class AppTranslations extends Translations {
       'scheduled': 'Reminders scheduled for next 7 days',
       'notif_web_note':
           'Notifications work in the Android app only, not in the browser.',
+      'quran': 'Quran',
+      'search_surah': 'Search surah (name or number)',
+      'last_read': 'Last read',
+      'ayatul_kursi': 'Ayatul Kursi',
+      'meccan': 'Meccan',
+      'medinan': 'Medinan',
+      'ayahs': 'ayahs',
+      'font_size': 'Arabic font size',
+      'show_transliteration': 'Show transliteration',
+      'show_translation': 'Show Bangla meaning',
+      'retry': 'Retry',
+      'quran_load_error': 'Could not load Quran data. Please try again.',
     },
   };
 }

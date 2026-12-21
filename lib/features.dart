@@ -167,6 +167,28 @@ class _QuranViewState extends State<QuranView> {
       body: FutureBuilder<List<Surah>>(
         future: QuranData.load(),
         builder: (context, snap) {
+          if (snap.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.error_outline, size: 48, color: green),
+                    const SizedBox(height: 12),
+                    Text('quran_load_error'.tr, textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: () => setState(() {
+                        QuranData._cache = null;
+                      }),
+                      child: Text('retry'.tr),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
           if (!snap.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -183,7 +205,7 @@ class _QuranViewState extends State<QuranView> {
               .toList();
           return Obx(() {
             final bn = c.bangla.value;
-            final last = surahs[c.lastSurah.value - 1];
+            final last = surahs[(c.lastSurah.value - 1).clamp(0, surahs.length - 1)];
             return Column(
               children: [
                 Padding(
@@ -263,6 +285,12 @@ class SurahReader extends StatefulWidget {
 
 class _SurahReaderState extends State<SurahReader> {
   final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
   @override
   void initState() {
     super.initState();
@@ -292,8 +320,14 @@ class _SurahReaderState extends State<SurahReader> {
           ),
         ],
       ),
-      body: Obx(
-        () => ListView.builder(
+      // Read the Rx values synchronously in the Obx builder: reading them
+      // only inside the lazy itemBuilder (which runs after the builder
+      // returns) makes GetX throw "improper use of a GetX" -> red screen.
+      body: Obx(() {
+        final fontSize = c.quranFontSize.value;
+        final showTranslit = c.showTransliteration.value;
+        final showTransl = c.showTranslation.value;
+        return ListView.builder(
           controller: _scroll,
           padding: const EdgeInsets.all(16),
           itemCount: s.ayahs.length + 1,
@@ -345,11 +379,11 @@ class _SurahReaderState extends State<SurahReader> {
                         a[0],
                         textAlign: TextAlign.right,
                         style: TextStyle(
-                          fontSize: c.quranFontSize.value,
+                          fontSize: fontSize,
                           height: 1.9,
                         ),
                       ),
-                      if (c.showTransliteration.value) ...[
+                      if (showTranslit && a.length > 2) ...[
                         const SizedBox(height: 8),
                         Text(
                           a[2],
@@ -359,7 +393,7 @@ class _SurahReaderState extends State<SurahReader> {
                           ),
                         ),
                       ],
-                      if (c.showTranslation.value) ...[
+                      if (showTransl && a.length > 1) ...[
                         const SizedBox(height: 6),
                         Text(a[1], style: const TextStyle(fontSize: 16)),
                       ],
@@ -369,16 +403,17 @@ class _SurahReaderState extends State<SurahReader> {
               ),
             );
           },
-        ),
-      ),
+        );
+      }),
     );
   }
 
   void _fontSheet(BuildContext context, AppController c) {
     Get.bottomSheet(
       Obx(
-        () => Container(
+        () => Material(
           color: Theme.of(context).scaffoldBackgroundColor,
+          child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -406,6 +441,7 @@ class _SurahReaderState extends State<SurahReader> {
                 onChanged: c.setShowTranslation,
               ),
             ],
+          ),
           ),
         ),
       ),
