@@ -4,18 +4,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  // Dhaka, 21 Dec 2026, Karachi method, Hanafi.
+  // Dhaka, 21 Dec 2026, fixed Karachi method + Hanafi Asr (v19).
   final day = PrayerService.calculate(
     date: DateTime(2026, 12, 21),
     lat: 23.8103,
     lng: 90.4125,
-    hanafi: true,
   );
   final tomorrow = PrayerService.calculate(
     date: DateTime(2026, 12, 22),
     lat: 23.8103,
     lng: 90.4125,
-    hanafi: true,
   );
 
   test('Dhaka prayer times are in order and sane', () {
@@ -33,14 +31,12 @@ void main() {
     expect(maghribBd.hour, 17);
   });
 
-  test('Hanafi Asr is later than Shafi Asr', () {
-    final shafi = PrayerService.calculate(
-      date: DateTime(2026, 12, 21),
-      lat: 23.8103,
-      lng: 90.4125,
-        hanafi: false,
-    );
-    expect(day.times[Waqt.asr]!.isAfter(shafi.times[Waqt.asr]!), isTrue);
+  test('Asr is fixed Hanafi (Dhaka 21 Dec about 15:40 local)', () {
+    // Shafi Asr would fall roughly an hour earlier; the fixed Hanafi
+    // Asr in Dhaka on 21 Dec is about 15:40 (UTC+6).
+    final asrBd = day.times[Waqt.asr]!.toUtc().add(const Duration(hours: 6));
+    expect(asrBd.hour, 15);
+    expect(asrBd.minute, inInclusiveRange(35, 45));
   });
 
   test('next prayer: before Fajr, between, after Isha', () {
@@ -86,17 +82,19 @@ void main() {
   });
 
   test('settings persistence', () async {
-    SharedPreferences.setMockInitialValues({});
+    // v19: a previously saved Shafi choice is cleared on load
+    // (Asr is fixed Hanafi, no madhab setting).
+    SharedPreferences.setMockInitialValues({'hanafi': false});
     final c = AppController();
     await c.load();
     expect(c.bangla.value, isTrue);
-    await c.setHanafi(false);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('hanafi'), isNull);
     await c.setLocation(36, 281); // Sylhet district, Sylhet Sadar thana
     await c.setBangla(false);
 
     final c2 = AppController();
     await c2.load();
-    expect(c2.hanafi.value, isFalse);
     expect(c2.districtId.value, 36);
     expect(c2.thanaId.value, 281);
     expect(

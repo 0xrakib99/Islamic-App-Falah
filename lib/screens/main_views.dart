@@ -247,12 +247,15 @@ class HomeView extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     return ThemedScaffold(
-      appBar: PremiumAppBar(
-        title: Obx(() {
-          Get.find<AppController>().bangla.value;
-          return Text('app_name'.tr);
-        }),
-        actions: const [SettingsActionButton()],
+      appBar: const PremiumAppBar(
+        // v19: home AppBar branding (Rakib).
+        title: Text(
+          'Falah — Islamic Life',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          softWrap: false,
+        ),
+        actions: [SettingsActionButton()],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -455,18 +458,6 @@ class SettingsView extends StatelessWidget {
               isThreeLine: true,
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Get.to(() => const BdLocationPickerView()),
-            ),
-            const Divider(height: 32),
-            Text('madhab'.tr, style: Theme.of(context).textTheme.titleLarge),
-            RadioGroup<bool>(
-              groupValue: c.hanafi.value,
-              onChanged: (v) => c.setHanafi(v!),
-              child: Column(
-                children: [
-                  RadioListTile<bool>(value: true, title: Text('hanafi'.tr)),
-                  RadioListTile<bool>(value: false, title: Text('shafi'.tr)),
-                ],
-              ),
             ),
             const Divider(height: 32),
             Text('language'.tr, style: Theme.of(context).textTheme.titleLarge),

@@ -60,6 +60,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(tester.takeException(), isNull);
     expect(find.byType(PremiumAppBar), findsOneWidget);
+    // v19: home AppBar title branding.
+    expect(find.text('Falah — Islamic Life'), findsOneWidget);
     expect(find.byType(AnimatedHomeBackground), findsOneWidget);
     // No logo image in AppBar; palette sits beside the settings gear.
     expect(
@@ -142,9 +144,12 @@ void main() {
     expect(find.text('করাচি (বাংলাদেশ)'), findsNothing);
     expect(find.byIcon(Icons.wallpaper), findsNothing);
     expect(find.text('অ্যাপ থিম / ব্যাকগ্রাউন্ড'), findsNothing);
-    // Madhab choice stays; theme palette in Settings AppBar still opens.
-    await tester.scrollUntilVisible(find.text('আসরের মাযহাব'), 200);
-    expect(find.text('হানাফি'), findsOneWidget);
+    // v19: no Asr madhab choice in Settings (fixed Hanafi);
+    // theme palette in Settings AppBar still opens.
+    await tester.scrollUntilVisible(find.text('ভাষা'), 200);
+    expect(find.text('আসরের মাযহাব'), findsNothing);
+    expect(find.text('হানাফি'), findsNothing);
+    expect(find.text('শাফেয়ী'), findsNothing);
     expect(find.byIcon(Icons.palette), findsOneWidget);
     await tester.tap(find.byIcon(Icons.palette));
     await tester.pump();

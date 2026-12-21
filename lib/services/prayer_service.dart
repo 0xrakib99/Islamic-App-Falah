@@ -19,11 +19,11 @@ class PrayerService {
     required DateTime date,
     required double lat,
     required double lng,
-    required bool hanafi,
   }) {
-    // Fixed Karachi calculation (Bangladesh standard); no user setting (v17).
+    // Fixed Karachi calculation + Hanafi Asr (Bangladesh standard);
+    // no user setting for either (v17/v19).
     final params = CalculationMethod.karachi.getParameters();
-    params.madhab = hanafi ? Madhab.hanafi : Madhab.shafi;
+    params.madhab = Madhab.hanafi;
     final pt = PrayerTimes(
       Coordinates(lat, lng),
       DateComponents(date.year, date.month, date.day),

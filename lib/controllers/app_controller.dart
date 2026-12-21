@@ -13,7 +13,6 @@ class AppController extends GetxController {
 
   final bangla = true.obs;
   final dark = false.obs;
-  final hanafi = true.obs;
 
   /// Selected Bangladesh district (64) and thana/upazila (495).
   /// thanaId 0 means the district centre (sadar town) is selected.
@@ -97,7 +96,9 @@ class AppController extends GetxController {
     // v17: calculation method setting removed (fixed Karachi);
     // drop any previously saved choice so times stay on Karachi.
     await _prefs.remove('methodId');
-    hanafi.value = _prefs.getBool('hanafi') ?? true;
+    // v19: Asr madhab setting removed (fixed Hanafi);
+    // drop any previously saved choice so Asr stays Hanafi.
+    await _prefs.remove('hanafi');
     // Location: Bangladesh district + thana. Migrate the old 10-city
     // selection (cityIndex) to that district's centre on first run.
     final savedDistrict = _prefs.getInt('districtId');
@@ -177,12 +178,6 @@ class AppController extends GetxController {
     applyLocaleTheme();
   }
 
-  Future<void> setHanafi(bool v) async {
-    hanafi.value = v;
-    await _prefs.setBool('hanafi', v);
-    await rescheduleNotifications();
-  }
-
   /// Select a Bangladesh district + thana (thanaId 0 = district centre).
   /// Prayer times recalculate and notifications reschedule immediately.
   Future<void> setLocation(int districtIdValue, int thanaIdValue) async {
@@ -254,7 +249,6 @@ class AppController extends GetxController {
         date: base.add(Duration(days: i)),
         lat: lat,
         lng: lng,
-        hanafi: hanafi.value,
       ),
     );
   }
