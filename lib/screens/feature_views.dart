@@ -13,6 +13,7 @@ import 'package:sensors_plus/sensors_plus.dart';
 import 'package:falah/controllers/app_controller.dart';
 import 'package:falah/data/islamic_data.dart';
 import 'package:falah/data/surah_meta.dart';
+import 'package:falah/services/calendar_service.dart';
 import 'package:falah/services/prayer_service.dart';
 import 'package:falah/widgets/premium_theme.dart';
 import 'package:falah/screens/main_views.dart'
@@ -1355,22 +1356,7 @@ class _QiblaViewState extends State<QiblaView> {
   }
 }
 
-// ---------------- Phase 9: Hijri Calendar ----------------
-
-const hijriMonthsBn = [
-  'মুহররম',
-  'সফর',
-  'রবিউল আউয়াল',
-  'রবিউস সানি',
-  'জমাদিউল আউয়াল',
-  'জমাদিউস সানি',
-  'রজব',
-  'শাবান',
-  'রমজান',
-  'শাওয়াল',
-  'জিলকদ',
-  'জিলহজ',
-];
+// ---------------- Calendar: Hijri/Arabic, English, Bangla ----------------
 
 const importantDays = <(int, int, String, String)>[
   (1, 1, 'হিজরি নববর্ষ', 'Hijri New Year'),
@@ -1385,6 +1371,16 @@ const importantDays = <(int, int, String, String)>[
   (12, 10, 'ঈদুল আযহা', 'Eid al-Adha'),
 ];
 
+/// Bangladesh important days (Gregorian month, day, Bangla, English).
+const bdImportantDays = <(int, int, String, String)>[
+  (2, 21, 'আন্তর্জাতিক মাতৃভাষা দিবস', 'International Mother Language Day'),
+  (3, 26, 'স্বাধীনতা দিবস', 'Independence Day'),
+  (4, 14, 'পহেলা বৈশাখ', 'Pohela Boishakh'),
+  (12, 16, 'বিজয় দিবস', 'Victory Day'),
+];
+
+/// Calendar with three month views: Hijri/Arabic, English (Gregorian)
+/// and Bangla. Tapping any day shows that day in all three calendars.
 class HijriView extends StatefulWidget {
   const HijriView({super.key});
   @override
@@ -1392,56 +1388,110 @@ class HijriView extends StatefulWidget {
 }
 
 class _HijriViewState extends State<HijriView> {
-  late HijriCalendar _shown;
-  DateTime _convertDate = DateTime.now();
+  // 0 = Hijri/Arabic, 1 = English, 2 = Bangla.
+  int _tab = 0;
+  late DateTime _selected;
+  late int _hYear, _hMonth;
+  late int _gYear, _gMonth;
+  late int _bYear, _bMonth;
+
   @override
   void initState() {
     super.initState();
-    _shown = HijriCalendar.fromDate(DateTime.now());
+    final now = DateTime.now();
+    _selected = DateTime(now.year, now.month, now.day);
+    final h = HijriCalendar.fromDate(now);
+    _hYear = h.hYear;
+    _hMonth = h.hMonth;
+    _gYear = now.year;
+    _gMonth = now.month;
+    final b = BanglaCalendar.fromGregorian(now);
+    _bYear = b.year;
+    _bMonth = b.month;
   }
 
   void _shiftMonth(int delta) {
-    var y = _shown.hYear;
-    var m = _shown.hMonth + delta;
-    if (m > 12) {
-      m = 1;
-      y++;
-    } else if (m < 1) {
-      m = 12;
-      y--;
-    }
     setState(() {
-      _shown = HijriCalendar()
-        ..hYear = y
-        ..hMonth = m
-        ..hDay = 1;
+      if (_tab == 0) {
+        _hMonth += delta;
+        if (_hMonth > 12) {
+          _hMonth = 1;
+          _hYear++;
+        } else if (_hMonth < 1) {
+          _hMonth = 12;
+          _hYear--;
+        }
+      } else if (_tab == 1) {
+        _gMonth += delta;
+        if (_gMonth > 12) {
+          _gMonth = 1;
+          _gYear++;
+        } else if (_gMonth < 1) {
+          _gMonth = 12;
+          _gYear--;
+        }
+      } else {
+        _bMonth += delta;
+        if (_bMonth > 12) {
+          _bMonth = 1;
+          _bYear++;
+        } else if (_bMonth < 1) {
+          _bMonth = 12;
+          _bYear--;
+        }
+      }
     });
   }
 
-  /// Gregorian date of the 1st of the shown Hijri month (scan conversion).
+  /// Gregorian date of the 1st day of the shown month (current tab).
   DateTime _firstGregorian() {
-    final approx = HijriCalendar().hijriToGregorian(
-      _shown.hYear,
-      _shown.hMonth,
-      1,
-    );
-    return DateTime(approx.year, approx.month, approx.day);
+    if (_tab == 0) {
+      final approx = HijriCalendar().hijriToGregorian(_hYear, _hMonth, 1);
+      return DateTime(approx.year, approx.month, approx.day);
+    }
+    if (_tab == 1) return DateTime(_gYear, _gMonth, 1);
+    return BanglaCalendar.toGregorian(BanglaDate(1, _bMonth, _bYear));
+  }
+
+  int _daysInShownMonth(DateTime first) {
+    if (_tab == 1) return DateTime(_gYear, _gMonth + 1, 0).day;
+    if (_tab == 2) return BanglaCalendar.daysInMonth(_bYear, _bMonth);
+    // Hijri: count until the month changes.
+    for (var d = 28; d <= 31; d++) {
+      if (HijriCalendar.fromDate(first.add(Duration(days: d))).hMonth !=
+          _hMonth) {
+        return d;
+      }
+    }
+    return 30;
+  }
+
+  String _monthTitle(bool bn, String Function(Object) num) {
+    if (_tab == 0) {
+      final name = bn ? hijriMonthsBn[_hMonth - 1] : hijriMonthsEn[_hMonth - 1];
+      return '$name ${num(_hYear)} ${bn ? 'হিজরি' : 'AH'} · '
+          '${hijriMonthsAr[_hMonth - 1]} ${toArabicDigits(_hYear)} هـ';
+    }
+    if (_tab == 1) {
+      final name = DateFormat(
+        'MMMM',
+        bn ? 'bn' : 'en',
+      ).format(DateTime(_gYear, _gMonth));
+      return '${bn ? PrayerService.toBanglaDigits(name) : name} ${num(_gYear)}';
+    }
+    final name = bn
+        ? BanglaCalendar.monthsBn[_bMonth - 1]
+        : BanglaCalendar.monthsEn[_bMonth - 1];
+    return '$name ${num(_bYear)} ${bn ? 'বঙ্গাব্দ' : 'BS'}';
   }
 
   @override
   Widget build(BuildContext context) {
     final c = Get.find<AppController>();
-    final todayH = HijriCalendar.fromDate(DateTime.now());
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     final first = _firstGregorian();
-    // Days in this Hijri month: count until month changes.
-    var daysInMonth = 29;
-    for (var d = 28; d <= 31; d++) {
-      final h = HijriCalendar.fromDate(first.add(Duration(days: d)));
-      if (h.hMonth != _shown.hMonth) {
-        daysInMonth = d;
-        break;
-      }
-    }
+    final daysInMonth = _daysInShownMonth(first);
     final startWeekday = first.weekday % 7; // Sunday = 0
     return ThemedScaffold(
       appBar: PremiumAppBar(
@@ -1454,13 +1504,34 @@ class _HijriViewState extends State<HijriView> {
       body: Obx(() {
         final bn = c.bangla.value;
         String num(Object v) => bn ? PrayerService.toBanglaDigits('$v') : '$v';
-        final monthName = bn
-            ? hijriMonthsBn[_shown.hMonth - 1]
-            : _shown.getLongMonthName();
-        final conv = HijriCalendar.fromDate(_convertDate);
+        final weekdayNames = bn
+            ? const ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি']
+            : const ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            SegmentedButton<int>(
+              segments: [
+                ButtonSegment(
+                  value: 0,
+                  icon: const Icon(Icons.nightlight_round, size: 18),
+                  label: Text(bn ? 'আরবি/হিজরি' : 'Arabic/Hijri'),
+                ),
+                ButtonSegment(
+                  value: 1,
+                  icon: const Icon(Icons.calendar_month, size: 18),
+                  label: Text(bn ? 'English' : 'English'),
+                ),
+                ButtonSegment(
+                  value: 2,
+                  icon: const Icon(Icons.eco, size: 18),
+                  label: Text(bn ? 'বাংলা' : 'Bangla'),
+                ),
+              ],
+              selected: {_tab},
+              onSelectionChanged: (s) => setState(() => _tab = s.first),
+            ),
+            const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -1468,9 +1539,12 @@ class _HijriViewState extends State<HijriView> {
                   icon: const Icon(Icons.chevron_left),
                   onPressed: () => _shiftMonth(-1),
                 ),
-                Text(
-                  '$monthName ${num(_shown.hYear)} ${bn ? 'হিজরি' : 'AH'}',
-                  style: Theme.of(context).textTheme.titleLarge,
+                Flexible(
+                  child: Text(
+                    _monthTitle(bn, num),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.chevron_right),
@@ -1479,92 +1553,161 @@ class _HijriViewState extends State<HijriView> {
               ],
             ),
             const SizedBox(height: 8),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 7,
-              ),
-              itemCount: startWeekday + daysInMonth,
-              itemBuilder: (context, i) {
-                if (i < startWeekday) return const SizedBox();
-                final day = i - startWeekday + 1;
-                final greg = first.add(Duration(days: day - 1));
-                final isToday =
-                    todayH.hYear == _shown.hYear &&
-                    todayH.hMonth == _shown.hMonth &&
-                    todayH.hDay == day;
-                final important = importantDays.any(
-                  (d) => d.$1 == _shown.hMonth && d.$2 == day,
-                );
-                return Container(
-                  margin: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    color: isToday
-                        ? green
-                        : important
-                        ? gold.withValues(alpha: 0.25)
-                        : null,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        num(day),
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: isToday ? Colors.white : null,
-                        ),
+            Row(
+              children: [
+                for (final w in weekdayNames)
+                  Expanded(
+                    child: Text(
+                      w,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey,
                       ),
-                      Text(
-                        num(greg.day),
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: isToday ? Colors.white70 : Colors.grey,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                );
-              },
+              ],
             ),
+            const SizedBox(height: 4),
+            GestureDetector(
+              onHorizontalDragEnd: (details) {
+                final v = details.primaryVelocity ?? 0;
+                if (v < -200) _shiftMonth(1);
+                if (v > 200) _shiftMonth(-1);
+              },
+              child: GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 7,
+                ),
+                itemCount: startWeekday + daysInMonth,
+                itemBuilder: (context, i) {
+                  if (i < startWeekday) return const SizedBox();
+                  final day = i - startWeekday + 1;
+                  final greg = DateTime(
+                    first.year,
+                    first.month,
+                    first.day + day - 1,
+                  );
+                  final isToday = greg == today;
+                  final isSelected = greg == _selected;
+                  final h = HijriCalendar.fromDate(greg);
+                  final important =
+                      importantDays.any(
+                        (d) => d.$1 == h.hMonth && d.$2 == h.hDay,
+                      ) ||
+                      bdImportantDays.any(
+                        (d) => d.$1 == greg.month && d.$2 == greg.day,
+                      );
+                  final secondary = _tab == 1
+                      ? BanglaCalendar.fromGregorian(greg).day
+                      : greg.day;
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => setState(() => _selected = greg),
+                    child: Container(
+                      margin: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        color: isToday
+                            ? green
+                            : important
+                            ? gold.withValues(alpha: 0.25)
+                            : null,
+                        border: isSelected && !isToday
+                            ? Border.all(color: green, width: 2)
+                            : null,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              _tab == 0 ? toArabicDigits(day) : num(day),
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: isToday ? Colors.white : null,
+                              ),
+                            ),
+                            Text(
+                              num(secondary),
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: isToday ? Colors.white70 : Colors.grey,
+                              ),
+                            ),
+                            if (important)
+                              Icon(
+                                Icons.star,
+                                size: 9,
+                                color: isToday ? Colors.white : gold,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+            _selectedDetail(bn, num),
             const SizedBox(height: 20),
             Text(
               'important_days'.tr,
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            for (final d in importantDays)
+            for (final u in _upcoming())
               ListTile(
                 leading: const Icon(Icons.star, color: gold),
-                title: Text(bn ? d.$3 : d.$4),
-                subtitle: Text(
-                  '${num(d.$2)} ${bn ? hijriMonthsBn[d.$1 - 1] : ''}',
-                ),
+                title: Text(bn ? u.$2 : u.$3),
+                subtitle: Text(_upcomingSubtitle(u.$1, bn, num)),
               ),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                bn
+                    ? 'হিজরি তারিখ চাঁদ দেখার উপর নির্ভর করে একদিন এদিক-ওদিক হতে পারে।'
+                    : 'Hijri dates may shift by a day depending on moon sighting.',
+                style: const TextStyle(color: Colors.grey, fontSize: 12),
+              ),
+            ),
             const Divider(height: 32),
             Text('converter'.tr, style: Theme.of(context).textTheme.titleLarge),
             ListTile(
               leading: const Icon(Icons.calendar_month, color: green),
               title: Text(
-                DateFormat(
-                  'EEEE, d MMMM yyyy',
-                  bn ? 'bn' : 'en',
-                ).format(_convertDate),
-              ),
-              subtitle: Text(
-                '${num(conv.hDay)} ${bn ? hijriMonthsBn[conv.hMonth - 1] : conv.getLongMonthName()} ${num(conv.hYear)} ${bn ? 'হিজরি' : 'AH'}',
+                bn
+                    ? 'তারিখ বেছে নিন — তিন ক্যালেন্ডারেই দেখুন'
+                    : 'Pick a date — see it in all three calendars',
               ),
               trailing: FilledButton(
                 onPressed: () async {
                   final picked = await showDatePicker(
                     context: context,
-                    initialDate: _convertDate,
+                    initialDate: _selected,
                     firstDate: DateTime(1900),
                     lastDate: DateTime(2100),
                   );
                   if (picked != null) {
-                    setState(() => _convertDate = picked);
+                    setState(() {
+                      _selected = DateTime(
+                        picked.year,
+                        picked.month,
+                        picked.day,
+                      );
+                      final h = HijriCalendar.fromDate(picked);
+                      _hYear = h.hYear;
+                      _hMonth = h.hMonth;
+                      _gYear = picked.year;
+                      _gMonth = picked.month;
+                      final b = BanglaCalendar.fromGregorian(picked);
+                      _bYear = b.year;
+                      _bMonth = b.month;
+                    });
                   }
                 },
                 child: Text('pick_date'.tr),
@@ -1573,6 +1716,155 @@ class _HijriViewState extends State<HijriView> {
           ],
         );
       }),
+    );
+  }
+
+  /// Upcoming important days (Islamic + Bangladesh), soonest first.
+  /// Each entry: (Gregorian date, Bangla name, English name).
+  List<(DateTime, String, String)> _upcoming() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final list = <(DateTime, String, String)>[];
+    final hNow = HijriCalendar.fromDate(today);
+    for (final d in importantDays) {
+      for (final y in [hNow.hYear, hNow.hYear + 1]) {
+        final g = HijriCalendar().hijriToGregorian(y, d.$1, d.$2);
+        final date = DateTime(g.year, g.month, g.day);
+        if (!date.isBefore(today)) {
+          list.add((date, d.$3, d.$4));
+          break;
+        }
+      }
+    }
+    for (final d in bdImportantDays) {
+      var date = DateTime(today.year, d.$1, d.$2);
+      if (date.isBefore(today)) date = DateTime(today.year + 1, d.$1, d.$2);
+      list.add((date, d.$3, d.$4));
+    }
+    list.sort((a, b) => a.$1.compareTo(b.$1));
+    return list;
+  }
+
+  String _upcomingSubtitle(
+    DateTime date,
+    bool bn,
+    String Function(Object) num,
+  ) {
+    final h = HijriCalendar.fromDate(date);
+    final b = BanglaCalendar.fromGregorian(date);
+    final greg = DateFormat('d MMM yyyy', 'en').format(date);
+    final hijri = bn
+        ? '${num(h.hDay)} ${hijriMonthsBn[h.hMonth - 1]} ${num(h.hYear)} হিজরি'
+        : '${h.hDay} ${hijriMonthsEn[h.hMonth - 1]} ${h.hYear} AH';
+    final bangla = bn
+        ? '${num(b.day)} ${BanglaCalendar.monthsBn[b.month - 1]} ${num(b.year)} বঙ্গাব্দ'
+        : '${b.day} ${BanglaCalendar.monthsEn[b.month - 1]} ${b.year} BS';
+    return '$greg · $hijri · $bangla';
+  }
+
+  /// Full detail of the selected day in Arabic/Hijri, English and Bangla.
+  Widget _selectedDetail(bool bn, String Function(Object) num) {
+    final d = _selected;
+    final h = HijriCalendar.fromDate(d);
+    final b = BanglaCalendar.fromGregorian(d);
+    final weekdayBn = BanglaCalendar.weekdaysBn[d.weekday - 1];
+    final weekdayEn = BanglaCalendar.weekdaysEn[d.weekday - 1];
+    final english = DateFormat('d MMMM yyyy', 'en').format(d);
+    final arabic =
+        '${toArabicDigits(h.hDay)} ${hijriMonthsAr[h.hMonth - 1]} '
+        '${toArabicDigits(h.hYear)} هـ';
+    final hijriLine = bn
+        ? '${num(h.hDay)} ${hijriMonthsBn[h.hMonth - 1]} ${num(h.hYear)} হিজরি'
+        : '${h.hDay} ${hijriMonthsEn[h.hMonth - 1]} ${h.hYear} AH';
+    final banglaLine = bn
+        ? '${num(b.day)} ${BanglaCalendar.monthsBn[b.month - 1]} ${num(b.year)} বঙ্গাব্দ'
+        : '${b.day} ${BanglaCalendar.monthsEn[b.month - 1]} ${b.year} BS';
+    Widget row(IconData icon, String label, String value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: green, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                ),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    return Card(
+      elevation: 0,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              bn ? '$weekdayBn · $weekdayEn' : '$weekdayEn · $weekdayBn',
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+                color: green,
+              ),
+            ),
+            for (final e in [
+              for (final d in importantDays)
+                if (d.$1 == h.hMonth && d.$2 == h.hDay) bn ? d.$3 : d.$4,
+              for (final d in bdImportantDays)
+                if (d.$1 == _selected.month && d.$2 == _selected.day)
+                  bn ? d.$3 : d.$4,
+            ])
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  children: [
+                    const Icon(Icons.star, color: gold, size: 18),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        e,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const Divider(height: 20),
+            row(
+              Icons.nightlight_round,
+              bn ? 'আরবি / হিজরি' : 'Arabic / Hijri',
+              '$arabic\n$hijriLine',
+            ),
+            row(
+              Icons.calendar_month,
+              bn ? 'English (খ্রিষ্টাব্দ)' : 'English (Gregorian)',
+              bn
+                  ? '${PrayerService.toBanglaDigits(DateFormat('d MMMM yyyy', 'bn').format(d))} · $english'
+                  : english,
+            ),
+            row(
+              Icons.eco,
+              bn ? 'বাংলা (বঙ্গাব্দ)' : 'Bangla (Bangabda)',
+              banglaLine,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

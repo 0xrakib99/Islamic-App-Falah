@@ -8,6 +8,12 @@ shared_preferences, intl, hijri
 **Language:** বাংলা (default) + English, আরবি text সহ
 **Data:** Offline-first, সব data phone-এ, account লাগবে না
 
+## Purpose / উদ্দেশ্য
+
+এই অ্যাপের মূল উদ্দেশ্য হলো মুসলিম ব্যবহারকারীদের শুক্রবারের বিশেষ আমল, ইসলামিক শিক্ষা, কুরআন, দোয়া, তাসবিহ এবং দৈনন্দিন ইসলামিক অভ্যাস সুন্দরভাবে পরিচালনা করতে সাহায্য করা।
+
+The main purpose of this app is to help Muslim users beautifully manage Friday special amal, Islamic education, the Quran, dua, tasbih and daily Islamic habits.
+
 ## Design / Theme
 
 - Islamic green-gold theme

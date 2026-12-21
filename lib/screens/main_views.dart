@@ -10,6 +10,7 @@ import 'package:falah/controllers/home_controller.dart';
 import 'package:falah/widgets/home_scenes.dart';
 import 'package:falah/widgets/premium_theme.dart';
 import 'package:falah/screens/feature_views.dart';
+import 'package:falah/services/calendar_service.dart';
 import 'package:falah/services/prayer_service.dart';
 
 const green = Color(0xFF0B5D3B);
@@ -265,27 +266,17 @@ class HomeView extends GetView<HomeController> {
             final now = controller.now.value;
             final bn = controller.bangla.value;
             final hijri = HijriCalendar.fromDate(now);
-            final hijriMonthsBn = [
-              'মুহররম',
-              'সফর',
-              'রবিউল আউয়াল',
-              'রবিউস সানি',
-              'জমাদিউল আউয়াল',
-              'জমাদিউস সানি',
-              'রজব',
-              'শাবান',
-              'রমজান',
-              'শাওয়াল',
-              'জিলকদ',
-              'জিলহজ',
-            ];
             final greg = DateFormat(
               'EEEE, d MMMM yyyy',
               bn ? 'bn' : 'en',
             ).format(now);
             final hijriText = bn
-                ? '${PrayerService.toBanglaDigits(hijri.hDay.toString())} ${hijriMonthsBn[hijri.hMonth - 1]} ${PrayerService.toBanglaDigits(hijri.hYear.toString())} হিজরি'
-                : '${hijri.hDay} ${hijri.getLongMonthName()} ${hijri.hYear} AH';
+                ? '${PrayerService.toBanglaDigits(hijri.hDay.toString())} ${hijriMonthsBn[hijri.hMonth - 1]} ${PrayerService.toBanglaDigits(hijri.hYear.toString())} হিজরি · ${toArabicDigits(hijri.hDay)} ${hijriMonthsAr[hijri.hMonth - 1]} ${toArabicDigits(hijri.hYear)} هـ'
+                : '${hijri.hDay} ${hijri.getLongMonthName()} ${hijri.hYear} AH · ${toArabicDigits(hijri.hDay)} ${hijriMonthsAr[hijri.hMonth - 1]} ${toArabicDigits(hijri.hYear)} هـ';
+            final banglaDate = BanglaCalendar.fromGregorian(now);
+            final banglaText = bn
+                ? '${PrayerService.toBanglaDigits(banglaDate.day.toString())} ${BanglaCalendar.monthsBn[banglaDate.month - 1]} ${PrayerService.toBanglaDigits(banglaDate.year.toString())} বঙ্গাব্দ'
+                : '${banglaDate.day} ${BanglaCalendar.monthsEn[banglaDate.month - 1]} ${banglaDate.year} BS';
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
@@ -309,6 +300,7 @@ class HomeView extends GetView<HomeController> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  Text(banglaText, style: const TextStyle(color: Colors.white)),
                   Text(
                     '📍 ${controller.locationLabel.value}',
                     style: const TextStyle(color: Colors.white),
@@ -586,6 +578,30 @@ class SettingsView extends StatelessWidget {
               ),
               value: c.dark.value,
               onChanged: c.setDark,
+            ),
+            const Divider(height: 32),
+            Text('about'.tr, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Card(
+              elevation: 0,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Falah — Islamic Life',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: green,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text('about_purpose'.tr),
+                  ],
+                ),
+              ),
             ),
           ],
         );
