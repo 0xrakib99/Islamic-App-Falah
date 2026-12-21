@@ -15,6 +15,9 @@ Future<void> main() async {
   final controller = Get.put(AppController(), permanent: true);
   HomeBinding().dependencies();
   await controller.load();
+  // Create HomeController before first frame: its onInit sets Rx values,
+  // which must not happen during HomeView build (red error on phone).
+  Get.find<HomeController>();
   await NotificationService.instance.init();
   await controller.refreshPermissionState();
   await controller.rescheduleNotifications();

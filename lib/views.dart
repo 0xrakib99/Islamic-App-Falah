@@ -131,7 +131,12 @@ class HomeView extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Obx(() => Text('app_name'.tr))),
+      appBar: AppBar(
+        title: Obx(() {
+          Get.find<AppController>().bangla.value;
+          return Text('app_name'.tr);
+        }),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -233,12 +238,13 @@ class HomeView extends GetView<HomeController> {
             );
           }),
           const SizedBox(height: 20),
-          Obx(
-            () => Text(
+          Obx(() {
+            controller.bangla.value;
+            return Text(
               'today_prayers'.tr,
               style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ),
+            );
+          }),
           const SizedBox(height: 8),
           const PrayerList(),
         ],
@@ -253,7 +259,12 @@ class PrayerView extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Get.find<AppController>();
     return Scaffold(
-      appBar: AppBar(title: Obx(() => Text('prayer'.tr))),
+      appBar: AppBar(
+        title: Obx(() {
+          Get.find<AppController>().bangla.value;
+          return Text('prayer'.tr);
+        }),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -277,7 +288,12 @@ class SettingsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Get.find<AppController>();
     return Scaffold(
-      appBar: AppBar(title: Obx(() => Text('settings'.tr))),
+      appBar: AppBar(
+        title: Obx(() {
+          Get.find<AppController>().bangla.value;
+          return Text('settings'.tr);
+        }),
+      ),
       body: Obx(() {
         final bn = c.bangla.value;
         return ListView(

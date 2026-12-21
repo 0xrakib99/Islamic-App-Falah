@@ -23,7 +23,12 @@ class FridayView extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Get.find<AppController>();
     return Scaffold(
-      appBar: AppBar(title: Obx(() => Text('friday_amal'.tr))),
+      appBar: AppBar(
+        title: Obx(() {
+          Get.find<AppController>().bangla.value;
+          return Text('friday_amal'.tr);
+        }),
+      ),
       body: Obx(() {
         final bn = c.bangla.value;
         final done = c.fridayDoneCount;
@@ -151,7 +156,12 @@ class _QuranViewState extends State<QuranView> {
   Widget build(BuildContext context) {
     final c = Get.find<AppController>();
     return Scaffold(
-      appBar: AppBar(title: Obx(() => Text('quran'.tr))),
+      appBar: AppBar(
+        title: Obx(() {
+          Get.find<AppController>().bangla.value;
+          return Text('quran'.tr);
+        }),
+      ),
       body: FutureBuilder<List<Surah>>(
         future: QuranData.load(),
         builder: (context, snap) {
@@ -415,7 +425,12 @@ class _DuaViewState extends State<DuaView> {
   Widget build(BuildContext context) {
     final c = Get.find<AppController>();
     return Scaffold(
-      appBar: AppBar(title: Obx(() => Text('dua'.tr))),
+      appBar: AppBar(
+        title: Obx(() {
+          Get.find<AppController>().bangla.value;
+          return Text('dua'.tr);
+        }),
+      ),
       body: Obx(() {
         final bn = c.bangla.value;
         final list = duas
@@ -529,7 +544,12 @@ class _HadithViewState extends State<HadithView> {
   Widget build(BuildContext context) {
     final c = Get.find<AppController>();
     return Scaffold(
-      appBar: AppBar(title: Obx(() => Text('hadith'.tr))),
+      appBar: AppBar(
+        title: Obx(() {
+          Get.find<AppController>().bangla.value;
+          return Text('hadith'.tr);
+        }),
+      ),
       body: Obx(() {
         final bn = c.bangla.value;
         final q = query.trim().toLowerCase();
@@ -641,7 +661,12 @@ class _TasbihViewState extends State<TasbihView> {
   Widget build(BuildContext context) {
     final c = Get.find<AppController>();
     return Scaffold(
-      appBar: AppBar(title: Obx(() => Text('tasbih'.tr))),
+      appBar: AppBar(
+        title: Obx(() {
+          Get.find<AppController>().bangla.value;
+          return Text('tasbih'.tr);
+        }),
+      ),
       body: Obx(() {
         final bn = c.bangla.value;
         final item = tasbihItems.firstWhere((t) => t.$1 == selected);
@@ -801,7 +826,12 @@ class _QiblaViewState extends State<QiblaView> {
   Widget build(BuildContext context) {
     final c = Get.find<AppController>();
     return Scaffold(
-      appBar: AppBar(title: Obx(() => Text('qibla'.tr))),
+      appBar: AppBar(
+        title: Obx(() {
+          Get.find<AppController>().bangla.value;
+          return Text('qibla'.tr);
+        }),
+      ),
       body: Obx(() {
         final bn = c.bangla.value;
         final bearing = qiblaBearing(c.lat, c.lng);
@@ -964,7 +994,12 @@ class _HijriViewState extends State<HijriView> {
     }
     final startWeekday = first.weekday % 7; // Sunday = 0
     return Scaffold(
-      appBar: AppBar(title: Obx(() => Text('hijri_calendar'.tr))),
+      appBar: AppBar(
+        title: Obx(() {
+          Get.find<AppController>().bangla.value;
+          return Text('hijri_calendar'.tr);
+        }),
+      ),
       body: Obx(() {
         final bn = c.bangla.value;
         String num(Object v) => bn ? PrayerService.toBanglaDigits('$v') : '$v';
@@ -1107,7 +1142,12 @@ class MoreView extends StatelessWidget {
       (Icons.calendar_month, 'hijri_calendar', const HijriView()),
     ];
     return Scaffold(
-      appBar: AppBar(title: Obx(() => Text('more'.tr))),
+      appBar: AppBar(
+        title: Obx(() {
+          Get.find<AppController>().bangla.value;
+          return Text('more'.tr);
+        }),
+      ),
       body: Obx(() {
         Get.find<AppController>().bangla.value;
         return GridView.builder(

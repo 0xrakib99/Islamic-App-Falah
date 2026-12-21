@@ -1,0 +1,109 @@
+import 'package:falah/app_controller.dart';
+import 'package:falah/home_controller.dart';
+import 'package:falah/translations.dart';
+import 'package:falah/views.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Regression tests for the home-screen red error (v1.0.0+4): AppBar/heading
+/// `Obx(() => Text('key'.tr))` read no observable, so GetX threw
+/// "the improper use of a GetX has been detected" and Flutter showed the
+/// red error screen. Every Obx must read an Rx (bangla) inside its builder.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<void> init() async {
+    await initializeDateFormatting('bn');
+    await initializeDateFormatting('en');
+    Get.testMode = true;
+    SharedPreferences.setMockInitialValues({});
+    final app = Get.put(AppController(), permanent: true);
+    await app.load();
+    HomeBinding().dependencies();
+    // Mirror main(): create before first frame.
+    Get.find<HomeController>();
+  }
+
+  Future<void> cleanup(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await Get.deleteAll(force: true);
+    Get.reset();
+    tester.view.reset();
+  }
+
+  Future<void> pumpShell(WidgetTester tester, Size size) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: AppTranslations(),
+        locale: const Locale('bn'),
+        fallbackLocale: const Locale('en'),
+        home: const Shell(),
+      ),
+    );
+    await tester.pump();
+  }
+
+  for (final size in const [
+    Size(320, 640),
+    Size(360, 640),
+    Size(390, 844),
+    Size(412, 915),
+    Size(800, 600),
+  ]) {
+    testWidgets('home renders without red error at $size', (tester) async {
+      await init();
+      await pumpShell(tester, size);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(HomeView), findsOneWidget);
+      await cleanup(tester);
+    });
+  }
+
+  testWidgets('home leave and re-enter, city change updates home', (
+    tester,
+  ) async {
+    await init();
+    await pumpShell(tester, const Size(390, 844));
+    expect(tester.takeException(), isNull);
+
+    // Leave home -> Prayer tab, then back home (controller re-resolve).
+    await tester.tap(find.byIcon(Icons.mosque).last);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byIcon(Icons.home));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(HomeView), findsOneWidget);
+
+    // Settings tab, change city to Chattogram, back home.
+    await tester.tap(find.byIcon(Icons.settings));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(find.text('চট্টগ্রাম'), 200);
+    await tester.tap(find.text('চট্টগ্রাম'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byIcon(Icons.home));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('চট্টগ্রাম'), findsWidgets);
+
+    // Language switch to English, home still renders.
+    Get.find<AppController>().bangla.value = false;
+    Get.updateLocale(const Locale('en'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    // More tab (its AppBar title had the same Obx bug).
+    await tester.tap(find.byIcon(Icons.grid_view));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    await cleanup(tester);
+  });
+}
