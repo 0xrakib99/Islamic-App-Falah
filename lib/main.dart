@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'app_controller.dart';
+import 'home_controller.dart';
 import 'notification_service.dart';
 import 'translations.dart';
 import 'views.dart';
@@ -12,6 +13,7 @@ Future<void> main() async {
   await initializeDateFormatting('bn');
   await initializeDateFormatting('en');
   final controller = Get.put(AppController(), permanent: true);
+  HomeBinding().dependencies();
   await controller.load();
   await NotificationService.instance.init();
   await controller.refreshPermissionState();

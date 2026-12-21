@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
@@ -20,8 +18,6 @@ class AppController extends GetxController {
   final useGps = false.obs;
   final gpsLat = RxnDouble();
   final gpsLng = RxnDouble();
-  final now = DateTime.now().obs;
-  Timer? _timer;
 
   // Phase 3: notification settings.
   final notifEnabled = true.obs;
@@ -65,38 +61,6 @@ class AppController extends GetxController {
     }
     final c = bdCities[cityIndex.value];
     return bangla.value ? c.nameBn : c.nameEn;
-  }
-
-  DayPrayers get today => PrayerService.calculate(
-    date: now.value,
-    lat: lat,
-    lng: lng,
-    methodId: methodId.value,
-    hanafi: hanafi.value,
-  );
-
-  DayPrayers get tomorrow => PrayerService.calculate(
-    date: now.value.add(const Duration(days: 1)),
-    lat: lat,
-    lng: lng,
-    methodId: methodId.value,
-    hanafi: hanafi.value,
-  );
-
-  NextPrayer get next => PrayerService.nextPrayer(now.value, today, tomorrow);
-
-  @override
-  void onInit() {
-    super.onInit();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      now.value = DateTime.now();
-    });
-  }
-
-  @override
-  void onClose() {
-    _timer?.cancel();
-    super.onClose();
   }
 
   Future<void> load() async {

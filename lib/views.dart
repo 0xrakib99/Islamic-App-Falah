@@ -5,6 +5,7 @@ import 'package:hijri/hijri_calendar.dart';
 import 'package:intl/intl.dart';
 
 import 'app_controller.dart';
+import 'home_controller.dart';
 import 'features.dart';
 import 'prayer_service.dart';
 
@@ -71,15 +72,18 @@ class _ShellState extends State<Shell> {
   }
 }
 
-class PrayerList extends StatelessWidget {
+/// Today's prayer list, reactive via [HomeController] observables.
+class PrayerList extends GetView<HomeController> {
   const PrayerList({super.key});
   @override
   Widget build(BuildContext context) {
-    final c = Get.find<AppController>();
     return Obx(() {
-      final now = c.now.value;
-      final today = c.today;
-      final next = c.next;
+      final now = controller.now.value;
+      final today = controller.todayPrayers.value;
+      final next = controller.nextPrayer.value;
+      if (today == null || next == null) {
+        return const Center(child: CircularProgressIndicator());
+      }
       return Column(
         children: Waqt.values.map((w) {
           final t = today.times[w]!;
@@ -104,7 +108,7 @@ class PrayerList extends StatelessWidget {
               ),
               subtitle: passed && !isNext ? Text('passed'.tr) : null,
               trailing: Text(
-                fmtTime(t, c.bangla.value),
+                fmtTime(t, controller.bangla.value),
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: isNext ? FontWeight.bold : FontWeight.w500,
@@ -119,19 +123,22 @@ class PrayerList extends StatelessWidget {
   }
 }
 
-class HomeView extends StatelessWidget {
+/// Home screen: every reactive section is wrapped in its own [Obx] and
+/// reads [HomeController] observables, so the countdown tick rebuilds only
+/// the next-prayer card and the prayer list — no setState for home data.
+class HomeView extends GetView<HomeController> {
   const HomeView({super.key});
   @override
   Widget build(BuildContext context) {
-    final c = Get.find<AppController>();
     return Scaffold(
       appBar: AppBar(title: Obx(() => Text('app_name'.tr))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // Header: date, Hijri date, location, Friday greeting.
           Obx(() {
-            final now = c.now.value;
-            final bn = c.bangla.value;
+            final now = controller.now.value;
+            final bn = controller.bangla.value;
             final hijri = HijriCalendar.fromDate(now);
             final hijriMonthsBn = [
               'মুহররম',
@@ -148,14 +155,12 @@ class HomeView extends StatelessWidget {
               'জিলহজ',
             ];
             final greg = DateFormat(
-              bn ? 'EEEE, d MMMM yyyy' : 'EEEE, d MMMM yyyy',
+              'EEEE, d MMMM yyyy',
               bn ? 'bn' : 'en',
             ).format(now);
             final hijriText = bn
                 ? '${PrayerService.toBanglaDigits(hijri.hDay.toString())} ${hijriMonthsBn[hijri.hMonth - 1]} ${PrayerService.toBanglaDigits(hijri.hYear.toString())} হিজরি'
                 : '${hijri.hDay} ${hijri.getLongMonthName()} ${hijri.hYear} AH';
-            final next = c.next;
-            final remaining = next.time.difference(now);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -165,10 +170,13 @@ class HomeView extends StatelessWidget {
                 ),
                 Text(
                   hijriText,
-                  style: TextStyle(color: gold, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    color: gold,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-                Text('📍 ${c.locationLabel}'),
-                if (now.weekday == DateTime.friday)
+                Text('📍 ${controller.locationLabel.value}'),
+                if (controller.isFriday.value)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
@@ -179,43 +187,49 @@ class HomeView extends StatelessWidget {
                       ),
                     ),
                   ),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [green, Color(0xFF12805C)],
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: gold, width: 1.5),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        'next_prayer'.tr,
-                        style: const TextStyle(color: Colors.white70),
-                      ),
-                      Text(
-                        waqtName(next.waqt),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 34,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        fmtTime(next.time, bn),
-                        style: const TextStyle(color: gold, fontSize: 22),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '${'remaining'.tr}: ${PrayerService.formatCountdown(remaining, bangla: bn)}',
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                    ],
-                  ),
-                ),
               ],
+            );
+          }),
+          const SizedBox(height: 16),
+          // Next prayer card: name, time and live countdown.
+          Obx(() {
+            final next = controller.nextPrayer.value;
+            final bn = controller.bangla.value;
+            if (next == null) return const SizedBox.shrink();
+            return Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [green, Color(0xFF12805C)],
+                ),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: gold, width: 1.5),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    'next_prayer'.tr,
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                  Text(
+                    waqtName(next.waqt),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 34,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    fmtTime(next.time, bn),
+                    style: const TextStyle(color: gold, fontSize: 22),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${'remaining'.tr}: ${PrayerService.formatCountdown(controller.countdown.value, bangla: bn)}',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                ],
+              ),
             );
           }),
           const SizedBox(height: 20),
