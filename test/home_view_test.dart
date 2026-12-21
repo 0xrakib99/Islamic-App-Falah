@@ -1,4 +1,5 @@
 import 'package:falah/app_controller.dart';
+import 'package:falah/features.dart';
 import 'package:falah/home_controller.dart';
 import 'package:falah/translations.dart';
 import 'package:falah/views.dart';
@@ -76,15 +77,52 @@ void main() {
       matching: find.byIcon(Icons.settings),
     );
 
-    // Home AppBar gear -> Settings tab; no gear on Settings itself.
+    // Bottom nav: Quran tab present, Settings tab gone.
+    expect(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byIcon(Icons.menu_book),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byIcon(Icons.settings),
+      ),
+      findsNothing,
+    );
+
+    // Quran tab opens the 114-surah list directly.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byIcon(Icons.menu_book),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(QuranView), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.home));
+    await tester.pump();
+    expect(find.byType(HomeView), findsOneWidget);
+
+    // Home AppBar gear -> pushed Settings; no gear on Settings itself.
     expect(appBarSettings(), findsOneWidget);
     await tester.tap(appBarSettings());
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byType(SettingsView), findsOneWidget);
     expect(appBarSettings(), findsNothing);
 
-    // More tab -> pushed Dua screen -> gear pops back to Settings tab.
+    // Back returns home.
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(HomeView), findsOneWidget);
+
+    // More tab -> pushed Dua screen -> gear pushes Settings over it.
     await tester.tap(find.byIcon(Icons.grid_view));
     await tester.pump();
     expect(tester.takeException(), isNull);
@@ -96,6 +134,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byType(SettingsView), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
 
     await cleanup(tester);
   });
@@ -116,21 +157,21 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(HomeView), findsOneWidget);
 
-    // Settings tab, change city to Chattogram, back home.
+    // AppBar gear -> Settings, change city to Chattogram, back home.
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationBar),
+        of: find.byType(AppBar),
         matching: find.byIcon(Icons.settings),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.scrollUntilVisible(find.text('চট্টগ্রাম'), 200);
     await tester.tap(find.text('চট্টগ্রাম'));
     await tester.pump();
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byIcon(Icons.home));
-    await tester.pump();
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.textContaining('চট্টগ্রাম'), findsWidgets);
 

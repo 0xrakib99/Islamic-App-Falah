@@ -19,8 +19,8 @@ String fmtTime(DateTime t, bool bangla) {
   return bangla ? PrayerService.toBanglaDigits(s) : s;
 }
 
-/// Settings gear for AppBar actions: switches to the Settings tab.
-/// Pushed screens (from the More grid) are popped back to the shell first.
+/// Settings gear for AppBar actions: opens Settings as a pushed screen
+/// (Settings is not a bottom-navigation tab; back returns here).
 /// The tooltip follows the app language via the bangla observable.
 class SettingsActionButton extends StatelessWidget {
   const SettingsActionButton({super.key});
@@ -31,10 +31,7 @@ class SettingsActionButton extends StatelessWidget {
       return IconButton(
         icon: const Icon(Icons.settings),
         tooltip: 'settings'.tr,
-        onPressed: () {
-          Get.until((route) => route.isFirst);
-          Get.find<AppController>().openSettings();
-        },
+        onPressed: () => Get.to(() => const SettingsView()),
       );
     });
   }
@@ -50,7 +47,6 @@ class Shell extends StatelessWidget {
       PrayerView(),
       QuranView(),
       MoreView(),
-      SettingsView(),
     ];
     return Scaffold(
       body: Obx(() => pages[app.shellIndex.value]),
@@ -76,10 +72,6 @@ class Shell extends StatelessWidget {
             NavigationDestination(
               icon: const Icon(Icons.grid_view),
               label: 'more'.tr,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.settings),
-              label: 'settings'.tr,
             ),
           ],
         );

@@ -1141,7 +1141,6 @@ class MoreView extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = <(IconData, String, Widget)>[
       (Icons.mosque, 'friday_amal', const FridayView()),
-      (Icons.menu_book, 'quran', const QuranView()),
       (Icons.volunteer_activism, 'dua', const DuaView()),
       (Icons.format_quote, 'hadith', const HadithView()),
       (Icons.fingerprint, 'tasbih', const TasbihView()),
