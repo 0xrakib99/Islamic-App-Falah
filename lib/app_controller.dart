@@ -48,6 +48,14 @@ class AppController extends GetxController {
   final tasbihCounts = <String, int>{}.obs;
   final tasbihTarget = 33.obs;
 
+  /// Selected bottom-navigation tab (0 Home, 1 Prayer, 2 Quran, 3 More,
+  /// 4 Settings). Kept here so the AppBar settings button on any screen
+  /// can switch straight to the Settings tab.
+  final shellIndex = 0.obs;
+  static const settingsTabIndex = 4;
+
+  void openSettings() => shellIndex.value = settingsTabIndex;
+
   double get lat => (useGps.value && gpsLat.value != null)
       ? gpsLat.value!
       : bdCities[cityIndex.value].lat;

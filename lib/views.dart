@@ -19,31 +19,47 @@ String fmtTime(DateTime t, bool bangla) {
   return bangla ? PrayerService.toBanglaDigits(s) : s;
 }
 
-class Shell extends StatefulWidget {
-  const Shell({super.key});
-  @override
-  State<Shell> createState() => _ShellState();
-}
-
-class _ShellState extends State<Shell> {
-  int index = 0;
+/// Settings gear for AppBar actions: switches to the Settings tab.
+/// Pushed screens (from the More grid) are popped back to the shell first.
+/// The tooltip follows the app language via the bangla observable.
+class SettingsActionButton extends StatelessWidget {
+  const SettingsActionButton({super.key});
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      const HomeView(),
-      const PrayerView(),
-      const QuranView(),
-      const MoreView(),
-      const SettingsView(),
+    return Obx(() {
+      Get.find<AppController>().bangla.value;
+      return IconButton(
+        icon: const Icon(Icons.settings),
+        tooltip: 'settings'.tr,
+        onPressed: () {
+          Get.until((route) => route.isFirst);
+          Get.find<AppController>().openSettings();
+        },
+      );
+    });
+  }
+}
+
+class Shell extends StatelessWidget {
+  const Shell({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final app = Get.find<AppController>();
+    const pages = [
+      HomeView(),
+      PrayerView(),
+      QuranView(),
+      MoreView(),
+      SettingsView(),
     ];
     return Scaffold(
-      body: pages[index],
+      body: Obx(() => pages[app.shellIndex.value]),
       bottomNavigationBar: Obx(() {
         // Rebuild labels when language changes.
-        Get.find<AppController>().bangla.value;
+        app.bangla.value;
         return NavigationBar(
-          selectedIndex: index,
-          onDestinationSelected: (i) => setState(() => index = i),
+          selectedIndex: app.shellIndex.value,
+          onDestinationSelected: (i) => app.shellIndex.value = i,
           destinations: [
             NavigationDestination(
               icon: const Icon(Icons.home),
@@ -136,6 +152,7 @@ class HomeView extends GetView<HomeController> {
           Get.find<AppController>().bangla.value;
           return Text('app_name'.tr);
         }),
+        actions: const [SettingsActionButton()],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -264,6 +281,7 @@ class PrayerView extends StatelessWidget {
           Get.find<AppController>().bangla.value;
           return Text('prayer'.tr);
         }),
+        actions: const [SettingsActionButton()],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),

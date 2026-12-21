@@ -64,6 +64,42 @@ void main() {
     });
   }
 
+  testWidgets('AppBar settings button opens Settings (home + pushed)', (
+    tester,
+  ) async {
+    await init();
+    await pumpShell(tester, const Size(320, 640));
+    expect(tester.takeException(), isNull);
+
+    Finder appBarSettings() => find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byIcon(Icons.settings),
+    );
+
+    // Home AppBar gear -> Settings tab; no gear on Settings itself.
+    expect(appBarSettings(), findsOneWidget);
+    await tester.tap(appBarSettings());
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(SettingsView), findsOneWidget);
+    expect(appBarSettings(), findsNothing);
+
+    // More tab -> pushed Dua screen -> gear pops back to Settings tab.
+    await tester.tap(find.byIcon(Icons.grid_view));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byIcon(Icons.volunteer_activism));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(appBarSettings(), findsOneWidget);
+    await tester.tap(appBarSettings());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(SettingsView), findsOneWidget);
+
+    await cleanup(tester);
+  });
+
   testWidgets('home leave and re-enter, city change updates home', (
     tester,
   ) async {
@@ -81,7 +117,12 @@ void main() {
     expect(find.byType(HomeView), findsOneWidget);
 
     // Settings tab, change city to Chattogram, back home.
-    await tester.tap(find.byIcon(Icons.settings));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byIcon(Icons.settings),
+      ),
+    );
     await tester.pump();
     expect(tester.takeException(), isNull);
     await tester.scrollUntilVisible(find.text('চট্টগ্রাম'), 200);

@@ -13,7 +13,7 @@ import 'package:sensors_plus/sensors_plus.dart';
 import 'app_controller.dart';
 import 'islamic_data.dart';
 import 'prayer_service.dart';
-import 'views.dart' show green, gold;
+import 'views.dart' show green, gold, SettingsActionButton;
 
 // ---------------- Phase 4: Friday Amal ----------------
 
@@ -28,6 +28,7 @@ class FridayView extends StatelessWidget {
           Get.find<AppController>().bangla.value;
           return Text('friday_amal'.tr);
         }),
+        actions: const [SettingsActionButton()],
       ),
       body: Obx(() {
         final bn = c.bangla.value;
@@ -161,6 +162,7 @@ class _QuranViewState extends State<QuranView> {
           Get.find<AppController>().bangla.value;
           return Text('quran'.tr);
         }),
+        actions: const [SettingsActionButton()],
       ),
       body: FutureBuilder<List<Surah>>(
         future: QuranData.load(),
@@ -430,6 +432,7 @@ class _DuaViewState extends State<DuaView> {
           Get.find<AppController>().bangla.value;
           return Text('dua'.tr);
         }),
+        actions: const [SettingsActionButton()],
       ),
       body: Obx(() {
         final bn = c.bangla.value;
@@ -549,6 +552,7 @@ class _HadithViewState extends State<HadithView> {
           Get.find<AppController>().bangla.value;
           return Text('hadith'.tr);
         }),
+        actions: const [SettingsActionButton()],
       ),
       body: Obx(() {
         final bn = c.bangla.value;
@@ -666,6 +670,7 @@ class _TasbihViewState extends State<TasbihView> {
           Get.find<AppController>().bangla.value;
           return Text('tasbih'.tr);
         }),
+        actions: const [SettingsActionButton()],
       ),
       body: Obx(() {
         final bn = c.bangla.value;
@@ -831,6 +836,7 @@ class _QiblaViewState extends State<QiblaView> {
           Get.find<AppController>().bangla.value;
           return Text('qibla'.tr);
         }),
+        actions: const [SettingsActionButton()],
       ),
       body: Obx(() {
         final bn = c.bangla.value;
@@ -999,6 +1005,7 @@ class _HijriViewState extends State<HijriView> {
           Get.find<AppController>().bangla.value;
           return Text('hijri_calendar'.tr);
         }),
+        actions: const [SettingsActionButton()],
       ),
       body: Obx(() {
         final bn = c.bangla.value;
@@ -1147,6 +1154,7 @@ class MoreView extends StatelessWidget {
           Get.find<AppController>().bangla.value;
           return Text('more'.tr);
         }),
+        actions: const [SettingsActionButton()],
       ),
       body: Obx(() {
         Get.find<AppController>().bangla.value;
@@ -1156,7 +1164,7 @@ class MoreView extends StatelessWidget {
             crossAxisCount: 2,
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
-            childAspectRatio: 1.35,
+            childAspectRatio: 1.15,
           ),
           itemCount: items.length,
           itemBuilder: (context, i) {
