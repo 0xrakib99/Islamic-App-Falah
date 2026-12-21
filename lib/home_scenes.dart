@@ -149,7 +149,7 @@ class _AnimatedHomeBackgroundState extends State<AnimatedHomeBackground>
     return RepaintBoundary(
       child: AnimatedBuilder(
         animation: _c,
-        builder: (_, __) => CustomPaint(
+        builder: (context, child) => CustomPaint(
           painter: HomeScenePainter(scene, _c.value),
           size: Size.infinite,
         ),

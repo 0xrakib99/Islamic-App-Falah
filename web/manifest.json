@@ -1,10 +1,10 @@
-﻿{
+{
     "name": "Falah",
     "short_name": "Falah",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0B5D3B",
-    "theme_color": "#0B5D3B",
+    "background_color": "#02401F",
+    "theme_color": "#02401F",
     "description": "Falah - prayer times, Friday amal, dua and tasbih",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
@@ -33,4 +33,5 @@
         }
     ]
 }
+
 

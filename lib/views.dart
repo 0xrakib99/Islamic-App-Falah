@@ -51,6 +51,7 @@ class Shell extends StatelessWidget {
         // Rebuild labels when language changes.
         app.bangla.value;
         return NavigationBar(
+          indicatorColor: gold.withValues(alpha: 0.35),
           selectedIndex: app.shellIndex.value,
           onDestinationSelected: (i) => app.shellIndex.value = i,
           destinations: [
@@ -79,7 +80,12 @@ class Shell extends StatelessWidget {
 
 /// Today's prayer list, reactive via [HomeController] observables.
 class PrayerList extends GetView<HomeController> {
-  const PrayerList({super.key});
+  const PrayerList({super.key, this.glass = false});
+
+  /// On Home the list sits directly on the animated scene (no overlay),
+  /// so cards become dark glass with white text to stay readable while
+  /// the 15 background themes stay vivid and clear.
+  final bool glass;
   @override
   Widget build(BuildContext context) {
     return Obx(() {
@@ -97,27 +103,57 @@ class PrayerList extends GetView<HomeController> {
               w == next.waqt &&
               next.time.day == now.day &&
               next.time.month == now.month;
+          final dim = passed && !isNext;
           return Card(
-            color: isNext ? green.withValues(alpha: 0.12) : null,
+            color: glass
+                ? Colors.black.withValues(alpha: isNext ? 0.5 : 0.38)
+                : (isNext ? green.withValues(alpha: 0.12) : null),
+            elevation: glass ? 0 : null,
+            shape: glass
+                ? RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(
+                      color: isNext
+                          ? gold
+                          : Colors.white.withValues(alpha: 0.22),
+                      width: isNext ? 1.4 : 1,
+                    ),
+                  )
+                : null,
             child: ListTile(
               leading: Icon(
                 w == Waqt.sunrise ? Icons.wb_sunny : Icons.mosque,
-                color: isNext ? gold : (passed ? Colors.grey : green),
+                color: isNext
+                    ? gold
+                    : dim
+                    ? (glass ? Colors.white54 : Colors.grey)
+                    : (glass ? Colors.white : green),
               ),
               title: Text(
                 waqtName(w),
                 style: TextStyle(
                   fontWeight: isNext ? FontWeight.bold : FontWeight.normal,
-                  color: passed && !isNext ? Colors.grey : null,
+                  color: glass
+                      ? (dim ? Colors.white54 : Colors.white)
+                      : (dim ? Colors.grey : null),
                 ),
               ),
-              subtitle: passed && !isNext ? Text('passed'.tr) : null,
+              subtitle: dim
+                  ? Text(
+                      'passed'.tr,
+                      style: glass
+                          ? const TextStyle(color: Colors.white54)
+                          : null,
+                    )
+                  : null,
               trailing: Text(
                 fmtTime(t, controller.bangla.value),
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: isNext ? FontWeight.bold : FontWeight.w500,
-                  color: passed && !isNext ? Colors.grey : null,
+                  color: glass
+                      ? (dim ? Colors.white54 : Colors.white)
+                      : (dim ? Colors.grey : null),
                 ),
               ),
             ),
@@ -136,33 +172,43 @@ class HomeView extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Scene fills the whole screen incl. behind the AppBar; no green
+      // AppBar and no wash/overlay over the 15 animated themes.
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         title: Obx(() {
           Get.find<AppController>().bangla.value;
-          return Text('app_name'.tr);
+          return Text(
+            'app_name'.tr,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              shadows: [Shadow(color: Colors.black54, blurRadius: 8)],
+            ),
+          );
         }),
         actions: const [SettingsActionButton()],
       ),
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // 15 animated background scenes (Settings -> Home background).
+          // 15 animated background scenes (Settings -> Home background),
+          // shown clear with nothing painted over them.
           Obx(
             () => AnimatedHomeBackground(
               sceneIndex: Get.find<AppController>().homeScene.value,
             ),
           ),
-          // Readability overlay so countdown/list stay clear.
-          Obx(() {
-            final dark = Get.find<AppController>().dark.value;
-            return Container(
-              color: (dark ? Colors.black : Colors.white).withValues(
-                alpha: dark ? 0.45 : 0.62,
-              ),
-            );
-          }),
           ListView(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              MediaQuery.paddingOf(context).top + kToolbarHeight + 8,
+              16,
+              16,
+            ),
             children: [
               // Header: date, Hijri date, location, Friday greeting.
               Obx(() {
@@ -190,33 +236,51 @@ class HomeView extends GetView<HomeController> {
                 final hijriText = bn
                     ? '${PrayerService.toBanglaDigits(hijri.hDay.toString())} ${hijriMonthsBn[hijri.hMonth - 1]} ${PrayerService.toBanglaDigits(hijri.hYear.toString())} হিজরি'
                     : '${hijri.hDay} ${hijri.getLongMonthName()} ${hijri.hYear} AH';
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      bn ? PrayerService.toBanglaDigits(greg) : greg,
-                      style: Theme.of(context).textTheme.titleMedium,
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.34),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.2),
                     ),
-                    Text(
-                      hijriText,
-                      style: const TextStyle(
-                        color: gold,
-                        fontWeight: FontWeight.w600,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        bn ? PrayerService.toBanglaDigits(greg) : greg,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.titleMedium?.copyWith(color: Colors.white),
                       ),
-                    ),
-                    Text('📍 ${controller.locationLabel.value}'),
-                    if (controller.isFriday.value)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          'friday'.tr,
-                          style: const TextStyle(
-                            color: green,
-                            fontWeight: FontWeight.bold,
-                          ),
+                      Text(
+                        hijriText,
+                        style: const TextStyle(
+                          color: gold,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                  ],
+                      Text(
+                        '📍 ${controller.locationLabel.value}',
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                      if (controller.isFriday.value)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            'friday'.tr,
+                            style: const TextStyle(
+                              color: gold,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 );
               }),
               const SizedBox(height: 16),
@@ -228,9 +292,9 @@ class HomeView extends GetView<HomeController> {
                 return Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [green, Color(0xFF12805C)],
-                    ),
+                    // Dark glass, not solid green, so the scene shows
+                    // through and stays clear behind the countdown.
+                    color: Colors.black.withValues(alpha: 0.42),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: gold, width: 1.5),
                   ),
@@ -266,11 +330,17 @@ class HomeView extends GetView<HomeController> {
                 controller.bangla.value;
                 return Text(
                   'today_prayers'.tr,
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    shadows: const [
+                      Shadow(color: Colors.black54, blurRadius: 8),
+                    ],
+                  ),
                 );
               }),
               const SizedBox(height: 8),
-              const PrayerList(),
+              const PrayerList(glass: true),
             ],
           ),
         ],

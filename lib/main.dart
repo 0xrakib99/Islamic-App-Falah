@@ -26,15 +26,33 @@ Future<void> main() async {
   runApp(const FalahApp());
 }
 
+/// Flat list cards everywhere (More, Quran, Dua, Hadith, Important Amal,
+/// prayer list): elevation 0 with a subtle border instead of shadow,
+/// per Rakib's request.
+CardThemeData flatCardTheme(ColorScheme scheme) => CardThemeData(
+  elevation: 0,
+  surfaceTintColor: Colors.transparent,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(14),
+    side: BorderSide(color: scheme.outlineVariant),
+  ),
+);
+
 class FalahApp extends StatelessWidget {
   const FalahApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     final c = Get.find<AppController>();
+    final lightScheme = ColorScheme.fromSeed(seedColor: green);
+    final darkScheme = ColorScheme.fromSeed(
+      seedColor: green,
+      brightness: Brightness.dark,
+    );
     final light = ThemeData(
       useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: green),
+      colorScheme: lightScheme,
+      cardTheme: flatCardTheme(lightScheme),
       appBarTheme: const AppBarTheme(
         backgroundColor: green,
         foregroundColor: Colors.white,
@@ -43,10 +61,8 @@ class FalahApp extends StatelessWidget {
     final dark = ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: green,
-        brightness: Brightness.dark,
-      ),
+      colorScheme: darkScheme,
+      cardTheme: flatCardTheme(darkScheme),
       appBarTheme: const AppBarTheme(
         backgroundColor: Color(0xFF063D27),
         foregroundColor: Colors.white,
@@ -66,18 +82,18 @@ class FalahApp extends StatelessWidget {
   }
 }
 
-/// Full-screen splash: the launch image fills the whole Scaffold
+/// Full-screen splash: Rakib's Falah logo image fills the whole Scaffold
 /// (edge to edge, BoxFit.cover) instead of a small centred icon.
 class SplashView extends StatelessWidget {
   const SplashView({super.key});
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: Color(0xFF0B5D3B),
+      backgroundColor: Color(0xFF02401F),
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image(image: AssetImage('assets/splash.png'), fit: BoxFit.cover),
+          Image(image: AssetImage('assets/splash.jpg'), fit: BoxFit.cover),
         ],
       ),
     );

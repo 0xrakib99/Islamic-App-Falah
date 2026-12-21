@@ -3,9 +3,14 @@ import 'package:falah/home_scenes.dart';
 import 'package:falah/main.dart';
 import 'package:falah/translations.dart';
 import 'package:falah/views.dart';
+import 'dart:ui' as ui;
+
+import 'package:falah/home_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -66,6 +71,74 @@ void main() {
     expect(image.fit, BoxFit.cover);
     expect(tester.getSize(find.byType(Image)), const Size(390, 844));
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await Get.deleteAll(force: true);
+    Get.reset();
+    tester.view.reset();
+  });
+
+  test('logo and splash assets are bundled images', () async {
+    for (final path in ['assets/app_logo.jpg', 'assets/splash.jpg']) {
+      final data = await rootBundle.load(path);
+      expect(data.lengthInBytes, greaterThan(10000), reason: path);
+      final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+      final frame = await codec.getNextFrame();
+      expect(frame.image.width, greaterThan(500), reason: path);
+      expect(frame.image.height, greaterThan(500), reason: path);
+    }
+    // Splash is portrait so the logo is not cropped on phones.
+    final splash = await rootBundle.load('assets/splash.jpg');
+    final codec = await ui.instantiateImageCodec(splash.buffer.asUint8List());
+    final frame = await codec.getNextFrame();
+    expect(frame.image.height, greaterThan(frame.image.width));
+  });
+
+  testWidgets('home scene clear: no wash overlay, transparent AppBar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    await initializeDateFormatting('bn');
+    await initializeDateFormatting('en');
+    SharedPreferences.setMockInitialValues({});
+    Get.testMode = true;
+    final app = Get.put(AppController(), permanent: true);
+    await app.load();
+    HomeBinding().dependencies();
+    Get.find<HomeController>();
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: AppTranslations(),
+        locale: const Locale('bn'),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: const Shell(),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(AnimatedHomeBackground), findsOneWidget);
+    final appBar = tester.widget<AppBar>(find.byType(AppBar));
+    expect(appBar.backgroundColor, Colors.transparent);
+    // No full-screen white/black wash container over the scene.
+    final washes = tester
+        .widgetList<Container>(find.byType(Container))
+        .where(
+          (c) =>
+              c.color == Colors.white.withValues(alpha: 0.62) ||
+              c.color == Colors.black.withValues(alpha: 0.45),
+        );
+    expect(washes, isEmpty);
+    // List cards are flat: card theme elevation is 0 (no shadow).
+    expect(flatCardTheme(ColorScheme.fromSeed(seedColor: green)).elevation, 0);
+    // Prayer cards are dark glass, not solid green.
+    final cards = tester.widgetList<Card>(find.byType(Card)).toList();
+    expect(cards, isNotEmpty);
+    for (final card in cards) {
+      expect(card.color, isNot(green));
+    }
     await tester.pumpWidget(const SizedBox.shrink());
     await Get.deleteAll(force: true);
     Get.reset();
