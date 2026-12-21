@@ -1559,14 +1559,24 @@ class MoreView extends StatelessWidget {
   const MoreView({super.key});
   @override
   Widget build(BuildContext context) {
-    final items = <(IconData, String, Widget)>[
-      (Icons.star, 'important_amal', const ImportantAmalView()),
-      (Icons.mosque, 'friday_amal', const FridayView()),
-      (Icons.volunteer_activism, 'dua', const DuaView()),
-      (Icons.format_quote, 'hadith', const HadithView()),
-      (Icons.fingerprint, 'tasbih', const TasbihView()),
-      (Icons.explore, 'qibla', const QiblaView()),
-      (Icons.calendar_month, 'hijri_calendar', const HijriView()),
+    final items = <(IconData, String, String, Widget)>[
+      (
+        Icons.star,
+        'important_amal',
+        'important_amal_sub',
+        const ImportantAmalView(),
+      ),
+      (Icons.mosque, 'friday_amal', 'friday_amal_sub', const FridayView()),
+      (Icons.volunteer_activism, 'dua', 'dua_sub', const DuaView()),
+      (Icons.format_quote, 'hadith', 'hadith_sub', const HadithView()),
+      (Icons.fingerprint, 'tasbih', 'tasbih_sub', const TasbihView()),
+      (Icons.explore, 'qibla', 'qibla_sub', const QiblaView()),
+      (
+        Icons.calendar_month,
+        'hijri_calendar',
+        'hijri_calendar_sub',
+        const HijriView(),
+      ),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -1578,39 +1588,37 @@ class MoreView extends StatelessWidget {
       ),
       body: Obx(() {
         Get.find<AppController>().bangla.value;
-        return GridView.builder(
+        return ListView.separated(
           padding: const EdgeInsets.all(16),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 0.95,
-          ),
           itemCount: items.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, i) {
-            final (icon, key, page) = items[i];
+            final (icon, key, subtitleKey, page) = items[i];
             return Card(
+              margin: EdgeInsets.zero,
               color: green.withValues(alpha: 0.08),
-              child: InkWell(
-                onTap: () => Get.to(() => page),
-                borderRadius: BorderRadius.circular(12),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icon, size: 36, color: green),
-                    const SizedBox(height: 8),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Text(
-                        key.tr,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                  ],
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
                 ),
+                leading: CircleAvatar(
+                  backgroundColor: green.withValues(alpha: 0.15),
+                  child: Icon(icon, color: green),
+                ),
+                title: Text(
+                  key.tr,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                subtitle: Text(
+                  subtitleKey.tr,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Get.to(() => page),
               ),
             );
           },

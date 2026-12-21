@@ -79,6 +79,13 @@ class AppTranslations extends Translations {
       'tasbih': 'তাসবীহ',
       'qibla': 'কিবলা',
       'hijri_calendar': 'হিজরি ক্যালেন্ডার',
+      'important_amal_sub': 'আয়াতুল কুরসি, হাশরের শেষ ৩ আয়াত ও আরো',
+      'friday_amal_sub': 'জুম্মার দিনের সকাল থেকে রাতের আমল',
+      'dua_sub': 'প্রতিদিনের দোয়ার সংগ্রহ',
+      'hadith_sub': 'সহীহ হাদিসের সংগ্রহ',
+      'tasbih_sub': 'তাসবীহ গণনা করুন',
+      'qibla_sub': 'কিবলার দিক দেখুন',
+      'hijri_calendar_sub': 'হিজরি তারিখ ও গুরুত্বপূর্ণ দিন',
     },
     'en': {
       'app_name': 'Falah',
@@ -156,6 +163,13 @@ class AppTranslations extends Translations {
       'tasbih': 'Tasbih',
       'qibla': 'Qibla',
       'hijri_calendar': 'Hijri Calendar',
+      'important_amal_sub': 'Ayatul Kursi, last 3 ayat of Hashr and more',
+      'friday_amal_sub': 'Friday amal from morning to night',
+      'dua_sub': 'Daily dua collection',
+      'hadith_sub': 'Authentic hadith collection',
+      'tasbih_sub': 'Count your tasbih',
+      'qibla_sub': 'See the Qibla direction',
+      'hijri_calendar_sub': 'Hijri dates and important days',
     },
   };
 }
