@@ -43,6 +43,11 @@ void main() {
         translations: AppTranslations(),
         locale: const Locale('bn'),
         fallbackLocale: const Locale('en'),
+        // Animated home background: static in tests so pumpAndSettle works.
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
         home: const Shell(),
       ),
     );

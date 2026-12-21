@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -59,7 +61,54 @@ class FalahApp extends StatelessWidget {
       theme: light,
       darkTheme: dark,
       themeMode: c.dark.value ? ThemeMode.dark : ThemeMode.light,
-      home: const Shell(),
+      home: const SplashGate(),
     );
   }
+}
+
+/// Full-screen splash: the launch image fills the whole Scaffold
+/// (edge to edge, BoxFit.cover) instead of a small centred icon.
+class SplashView extends StatelessWidget {
+  const SplashView({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      backgroundColor: Color(0xFF0B5D3B),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image(image: AssetImage('assets/splash.png'), fit: BoxFit.cover),
+        ],
+      ),
+    );
+  }
+}
+
+class SplashGate extends StatefulWidget {
+  const SplashGate({super.key});
+  @override
+  State<SplashGate> createState() => _SplashGateState();
+}
+
+class _SplashGateState extends State<SplashGate> {
+  bool _done = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) setState(() => _done = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _done ? const Shell() : const SplashView();
 }

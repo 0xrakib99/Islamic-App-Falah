@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'app_controller.dart';
 import 'bd_locations.dart';
 import 'home_controller.dart';
+import 'home_scenes.dart';
 import 'features.dart';
 import 'prayer_service.dart';
 
@@ -142,116 +143,136 @@ class HomeView extends GetView<HomeController> {
         }),
         actions: const [SettingsActionButton()],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: Stack(
+        fit: StackFit.expand,
         children: [
-          // Header: date, Hijri date, location, Friday greeting.
+          // 15 animated background scenes (Settings -> Home background).
+          Obx(
+            () => AnimatedHomeBackground(
+              sceneIndex: Get.find<AppController>().homeScene.value,
+            ),
+          ),
+          // Readability overlay so countdown/list stay clear.
           Obx(() {
-            final now = controller.now.value;
-            final bn = controller.bangla.value;
-            final hijri = HijriCalendar.fromDate(now);
-            final hijriMonthsBn = [
-              'মুহররম',
-              'সফর',
-              'রবিউল আউয়াল',
-              'রবিউস সানি',
-              'জমাদিউল আউয়াল',
-              'জমাদিউস সানি',
-              'রজব',
-              'শাবান',
-              'রমজান',
-              'শাওয়াল',
-              'জিলকদ',
-              'জিলহজ',
-            ];
-            final greg = DateFormat(
-              'EEEE, d MMMM yyyy',
-              bn ? 'bn' : 'en',
-            ).format(now);
-            final hijriText = bn
-                ? '${PrayerService.toBanglaDigits(hijri.hDay.toString())} ${hijriMonthsBn[hijri.hMonth - 1]} ${PrayerService.toBanglaDigits(hijri.hYear.toString())} হিজরি'
-                : '${hijri.hDay} ${hijri.getLongMonthName()} ${hijri.hYear} AH';
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  bn ? PrayerService.toBanglaDigits(greg) : greg,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                Text(
-                  hijriText,
-                  style: const TextStyle(
-                    color: gold,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text('📍 ${controller.locationLabel.value}'),
-                if (controller.isFriday.value)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      'friday'.tr,
+            final dark = Get.find<AppController>().dark.value;
+            return Container(
+              color: (dark ? Colors.black : Colors.white).withValues(
+                alpha: dark ? 0.45 : 0.62,
+              ),
+            );
+          }),
+          ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              // Header: date, Hijri date, location, Friday greeting.
+              Obx(() {
+                final now = controller.now.value;
+                final bn = controller.bangla.value;
+                final hijri = HijriCalendar.fromDate(now);
+                final hijriMonthsBn = [
+                  'মুহররম',
+                  'সফর',
+                  'রবিউল আউয়াল',
+                  'রবিউস সানি',
+                  'জমাদিউল আউয়াল',
+                  'জমাদিউস সানি',
+                  'রজব',
+                  'শাবান',
+                  'রমজান',
+                  'শাওয়াল',
+                  'জিলকদ',
+                  'জিলহজ',
+                ];
+                final greg = DateFormat(
+                  'EEEE, d MMMM yyyy',
+                  bn ? 'bn' : 'en',
+                ).format(now);
+                final hijriText = bn
+                    ? '${PrayerService.toBanglaDigits(hijri.hDay.toString())} ${hijriMonthsBn[hijri.hMonth - 1]} ${PrayerService.toBanglaDigits(hijri.hYear.toString())} হিজরি'
+                    : '${hijri.hDay} ${hijri.getLongMonthName()} ${hijri.hYear} AH';
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      bn ? PrayerService.toBanglaDigits(greg) : greg,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    Text(
+                      hijriText,
                       style: const TextStyle(
-                        color: green,
-                        fontWeight: FontWeight.bold,
+                        color: gold,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ),
-              ],
-            );
-          }),
-          const SizedBox(height: 16),
-          // Next prayer card: name, time and live countdown.
-          Obx(() {
-            final next = controller.nextPrayer.value;
-            final bn = controller.bangla.value;
-            if (next == null) return const SizedBox.shrink();
-            return Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [green, Color(0xFF12805C)],
-                ),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: gold, width: 1.5),
-              ),
-              child: Column(
-                children: [
-                  Text(
-                    'next_prayer'.tr,
-                    style: const TextStyle(color: Colors.white70),
-                  ),
-                  Text(
-                    waqtName(next.waqt),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 34,
-                      fontWeight: FontWeight.bold,
+                    Text('📍 ${controller.locationLabel.value}'),
+                    if (controller.isFriday.value)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          'friday'.tr,
+                          style: const TextStyle(
+                            color: green,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              }),
+              const SizedBox(height: 16),
+              // Next prayer card: name, time and live countdown.
+              Obx(() {
+                final next = controller.nextPrayer.value;
+                final bn = controller.bangla.value;
+                if (next == null) return const SizedBox.shrink();
+                return Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [green, Color(0xFF12805C)],
                     ),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: gold, width: 1.5),
                   ),
-                  Text(
-                    fmtTime(next.time, bn),
-                    style: const TextStyle(color: gold, fontSize: 22),
+                  child: Column(
+                    children: [
+                      Text(
+                        'next_prayer'.tr,
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                      Text(
+                        waqtName(next.waqt),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 34,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        fmtTime(next.time, bn),
+                        style: const TextStyle(color: gold, fontSize: 22),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${'remaining'.tr}: ${PrayerService.formatCountdown(controller.countdown.value, bangla: bn)}',
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${'remaining'.tr}: ${PrayerService.formatCountdown(controller.countdown.value, bangla: bn)}',
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                ],
-              ),
-            );
-          }),
-          const SizedBox(height: 20),
-          Obx(() {
-            controller.bangla.value;
-            return Text(
-              'today_prayers'.tr,
-              style: Theme.of(context).textTheme.titleLarge,
-            );
-          }),
-          const SizedBox(height: 8),
-          const PrayerList(),
+                );
+              }),
+              const SizedBox(height: 20),
+              Obx(() {
+                controller.bangla.value;
+                return Text(
+                  'today_prayers'.tr,
+                  style: Theme.of(context).textTheme.titleLarge,
+                );
+              }),
+              const SizedBox(height: 8),
+              const PrayerList(),
+            ],
+          ),
         ],
       ),
     );
@@ -493,7 +514,109 @@ class SettingsView extends StatelessWidget {
               value: c.dark.value,
               onChanged: c.setDark,
             ),
+            ListTile(
+              leading: const Icon(Icons.wallpaper, color: green),
+              title: Text('home_scene'.tr),
+              subtitle: Text(
+                '${c.bangla.value ? homeScenes[c.homeScene.value].nameBn : homeScenes[c.homeScene.value].nameEn} • ${'home_scene_sub'.tr}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Get.to(() => const HomeScenePickerView()),
+            ),
           ],
+        );
+      }),
+    );
+  }
+}
+
+/// Picker for the 15 animated home background scenes (Settings).
+class HomeScenePickerView extends StatelessWidget {
+  const HomeScenePickerView({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final c = Get.find<AppController>();
+    return Scaffold(
+      appBar: AppBar(
+        title: Obx(() {
+          c.bangla.value;
+          return Text('home_scene'.tr);
+        }),
+      ),
+      body: Obx(() {
+        final bn = c.bangla.value;
+        final selected = c.homeScene.value;
+        return GridView.builder(
+          padding: const EdgeInsets.all(16),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.72,
+          ),
+          itemCount: homeScenes.length,
+          itemBuilder: (context, i) {
+            final scene = homeScenes[i];
+            final isSelected = i == selected;
+            return InkWell(
+              onTap: () => c.setHomeScene(i),
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isSelected ? gold : Colors.transparent,
+                    width: 3,
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(13),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      HomeScenePreview(sceneIndex: i),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          color: Colors.black54,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 5,
+                          ),
+                          child: Text(
+                            bn ? scene.nameBn : scene.nameEn,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (isSelected)
+                        const Positioned(
+                          top: 6,
+                          right: 6,
+                          child: CircleAvatar(
+                            radius: 12,
+                            backgroundColor: gold,
+                            child: Icon(
+                              Icons.check,
+                              size: 15,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         );
       }),
     );

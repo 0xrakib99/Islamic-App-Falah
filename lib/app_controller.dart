@@ -58,6 +58,9 @@ class AppController extends GetxController {
   /// Settings is not a tab; the AppBar gear opens it as a pushed screen.
   final shellIndex = 0.obs;
 
+  /// Animated home background scene (0..14, see home_scenes.dart).
+  final homeScene = 0.obs;
+
   BdDistrict get district => bdDistrictById(districtId.value);
   BdThana? get thana => bdThanaById(district, thanaId.value);
 
@@ -146,6 +149,7 @@ class AppController extends GetxController {
     for (final k in _prefs.getKeys().where((k) => k.startsWith('tasbih_'))) {
       tasbihCounts[k.substring(7)] = _prefs.getInt(k) ?? 0;
     }
+    homeScene.value = (_prefs.getInt('homeScene') ?? 0).clamp(0, 14);
     applyLocaleTheme();
   }
 
@@ -159,6 +163,11 @@ class AppController extends GetxController {
     await _prefs.setBool('bangla', v);
     applyLocaleTheme();
     await rescheduleNotifications();
+  }
+
+  Future<void> setHomeScene(int v) async {
+    homeScene.value = v.clamp(0, 14);
+    await _prefs.setInt('homeScene', homeScene.value);
   }
 
   Future<void> setDark(bool v) async {
