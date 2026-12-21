@@ -587,17 +587,6 @@ class SettingsView extends StatelessWidget {
                   '${'scheduled'.tr}: ${bn ? PrayerService.toBanglaDigits(c.scheduledCount.value.toString()) : c.scheduledCount.value}',
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: FilledButton.icon(
-                  onPressed: () async {
-                    await c.sendTestNotification();
-                    Get.snackbar('app_name'.tr, 'test_notification'.tr);
-                  },
-                  icon: const Icon(Icons.notifications),
-                  label: Text('test_notification'.tr),
-                ),
-              ),
             ],
             const Divider(height: 32),
             SwitchListTile(

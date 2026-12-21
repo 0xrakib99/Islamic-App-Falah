@@ -8,6 +8,7 @@ import 'package:falah/controllers/app_controller.dart';
 import 'package:falah/controllers/home_controller.dart';
 import 'package:falah/services/notification_service.dart';
 import 'package:falah/core/translations.dart';
+import 'package:falah/screens/feature_views.dart' show QuranData;
 import 'package:falah/screens/main_views.dart';
 
 Future<void> main() async {
@@ -82,19 +83,21 @@ class FalahApp extends StatelessWidget {
   }
 }
 
-/// Full-screen splash: Rakib's Falah logo image fills the whole Scaffold
-/// (edge to edge, BoxFit.cover) instead of a small centred icon.
+/// Full-screen splash: Rakib's Falah logo image fills the whole Scaffold.
+/// Sized explicitly from MediaQuery (v18) so it covers every phone size
+/// edge to edge instead of sitting as a small centred image.
 class SplashView extends StatelessWidget {
   const SplashView({super.key});
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: Color(0xFF02401F),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image(image: AssetImage('assets/splash.jpg'), fit: BoxFit.cover),
-        ],
+    final size = MediaQuery.sizeOf(context);
+    return Scaffold(
+      backgroundColor: const Color(0xFF02401F),
+      body: Image(
+        image: const AssetImage('assets/splash.jpg'),
+        width: size.width,
+        height: size.height,
+        fit: BoxFit.cover,
       ),
     );
   }
@@ -113,6 +116,9 @@ class _SplashGateState extends State<SplashGate> {
   @override
   void initState() {
     super.initState();
+    // Parse the Quran ayah data in a background isolate while the splash
+    // shows, so the Quran tab opens instantly with no progress spinner.
+    unawaited(QuranData.preload());
     _timer = Timer(const Duration(milliseconds: 1500), () {
       if (mounted) setState(() => _done = true);
     });

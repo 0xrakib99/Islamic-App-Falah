@@ -225,25 +225,4 @@ class NotificationService {
     }
     return count;
   }
-
-  Future<void> showTest({
-    required bool bangla,
-    required bool sound,
-    required bool vibration,
-  }) async {
-    if (!supported) return;
-    await init();
-    await _plugin.show(
-      id: 999001,
-      title: bangla ? 'ফালাহ — টেস্ট নোটিফিকেশন' : 'Falah — Test notification',
-      body: bangla
-          ? 'নোটিফিকেশন ঠিকমতো কাজ করছে।'
-          : 'Notifications are working.',
-      notificationDetails: _details(
-        bangla: bangla,
-        sound: sound,
-        vibration: vibration,
-      ),
-    );
-  }
 }

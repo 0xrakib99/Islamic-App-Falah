@@ -1,6 +1,9 @@
 import 'package:falah/controllers/app_controller.dart';
 import 'package:falah/screens/feature_views.dart';
 import 'package:falah/core/translations.dart';
+import 'package:falah/data/surah_meta.dart';
+import 'package:falah/main.dart' show SplashView;
+import 'package:falah/screens/main_views.dart' show SettingsView;
 import 'package:falah/widgets/home_scenes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -260,5 +263,79 @@ void main() {
         expect(a.endAyah, inInclusiveRange(a.startAyah, surah.ayahs.length));
       }
     }
+  });
+
+  // v18: Quran list is instant from metadata (no progress spinner),
+  // splash image is MediaQuery-sized, test notification button removed.
+  test('surah metadata: 114 entries, 6236 ayahs, matches parsed data', () {
+    expect(surahMetas.length, 114);
+    expect(surahMetas.fold<int>(0, (a, m) => a + m.ayahCount), 6236);
+    for (var i = 0; i < 114; i++) {
+      expect(surahMetas[i].number, surahs[i].number);
+      expect(surahMetas[i].nameEn, surahs[i].nameEn);
+      expect(surahMetas[i].ayahCount, surahs[i].ayahs.length);
+    }
+  });
+
+  testWidgets('Quran list shows instantly, no progress spinner', (
+    tester,
+  ) async {
+    await init();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: AppTranslations(),
+        locale: const Locale('bn'),
+        fallbackLocale: const Locale('en'),
+        home: const QuranView(),
+      ),
+    );
+    await tester.pump(); // first frame only: list must already be there
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.textContaining('Al-Faatiha'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await cleanup(tester);
+  });
+
+  testWidgets('splash image fills MediaQuery size on phone sizes', (
+    tester,
+  ) async {
+    for (final size in [
+      const Size(320, 640),
+      const Size(390, 844),
+      const Size(412, 915),
+    ]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      await tester.pumpWidget(const MaterialApp(home: SplashView()));
+      await tester.pump();
+      final image = tester.widget<Image>(find.byType(Image));
+      expect(image.width, size.width);
+      expect(image.height, size.height);
+      expect(image.fit, BoxFit.cover);
+      expect(tester.takeException(), isNull);
+    }
+    tester.view.reset();
+  });
+
+  testWidgets('settings has no test notification button', (tester) async {
+    await init();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: AppTranslations(),
+        locale: const Locale('en'),
+        fallbackLocale: const Locale('en'),
+        home: const SettingsView(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('test notification'), findsNothing);
+    expect(find.textContaining('Test notification'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await cleanup(tester);
   });
 }

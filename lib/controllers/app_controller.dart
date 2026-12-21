@@ -388,16 +388,6 @@ class AppController extends GetxController {
     await rescheduleNotifications();
   }
 
-  Future<void> sendTestNotification() async {
-    await NotificationService.instance.requestNotificationPermission();
-    await refreshPermissionState();
-    await NotificationService.instance.showTest(
-      bangla: bangla.value,
-      sound: notifSound.value,
-      vibration: notifVibration.value,
-    );
-  }
-
   // ---- Phase 4: Friday amal ----
   String fridayKey(DateTime friday, String itemId) =>
       '${friday.year}-${friday.month}-${friday.day}_$itemId';

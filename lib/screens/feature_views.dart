@@ -12,6 +12,7 @@ import 'package:sensors_plus/sensors_plus.dart';
 
 import 'package:falah/controllers/app_controller.dart';
 import 'package:falah/data/islamic_data.dart';
+import 'package:falah/data/surah_meta.dart';
 import 'package:falah/services/prayer_service.dart';
 import 'package:falah/widgets/premium_theme.dart';
 import 'package:falah/screens/main_views.dart'
@@ -247,36 +248,83 @@ class Surah {
       : nameEn;
 }
 
+/// Parses the bundled Quran JSON. Top-level so it can run in a
+/// background isolate via [compute]: parsing 5.8 MB on the UI thread
+/// was why the Quran tab showed a progress spinner for seconds (v18).
+List<Surah> parseQuranData(List<String> raws) {
+  final list = jsonDecode(raws[0]) as List;
+  final bnPron = (jsonDecode(raws[1]) as List).cast<String>();
+  var index = 0;
+  return list.map((e) {
+    final m = e as Map<String, dynamic>;
+    return Surah(
+      m['n'] as int,
+      m['ar'] as String,
+      m['en'] as String,
+      m['meaning'] as String,
+      m['rev'] as String,
+      (m['ayahs'] as List).map((a) {
+        final ayah = (a as List).map((x) => x as String).toList();
+        ayah.add(index < bnPron.length ? bnPron[index] : '');
+        index++;
+        return ayah;
+      }).toList(),
+    );
+  }).toList();
+}
+
 class QuranData {
   static List<Surah>? _cache;
-  static Future<List<Surah>> load() async {
-    if (_cache != null) return _cache!;
-    final raw = await rootBundle.loadString('assets/quran.json');
-    final list = jsonDecode(raw) as List;
-    // Bangla pronunciation lives in its own asset (6236 strings, ayah
-    // order) so neither file is too large to push/update on its own.
-    final bnRaw = await rootBundle.loadString(
-      'assets/quran_bn_pronunciation.json',
+  static Future<List<Surah>>? _loading;
+
+  /// Already-parsed surahs, or null while the background parse runs.
+  static List<Surah>? get cached => _cache;
+
+  static Future<List<Surah>> load() {
+    if (_cache != null) return Future.value(_cache);
+    return _loading ??= () async {
+      try {
+        final raws = await Future.wait([
+          rootBundle.loadString('assets/quran.json'),
+          rootBundle.loadString('assets/quran_bn_pronunciation.json'),
+        ]);
+        final parsed = await compute(parseQuranData, raws);
+        _cache = parsed;
+        return parsed;
+      } catch (_) {
+        _loading = null; // allow retry after a load failure
+        rethrow;
+      }
+    }();
+  }
+
+  /// Fire-and-forget background preload (called from the splash gate).
+  static Future<void> preload() async {
+    try {
+      await load();
+    } catch (_) {
+      // Reader/list tap will retry and surface the error then.
+    }
+  }
+
+  /// Opens the reader for [meta], awaiting the background parse only if
+  /// it has not finished yet. No progress spinner is shown (v18).
+  static Future<void> openReader(
+    SurahMeta meta, {
+    int? ayah,
+    int? endAyah,
+    String? title,
+  }) async {
+    final surahs = await load();
+    final surah = surahs[meta.number - 1];
+    await Get.to(
+      () => SurahReader(
+        surah: surah,
+        ayah: ayah,
+        endAyah: endAyah ?? (ayah == null ? null : surah.ayahs.length),
+        title: title,
+      ),
     );
-    final bnPron = (jsonDecode(bnRaw) as List).cast<String>();
-    var index = 0;
-    _cache = list.map((e) {
-      final m = e as Map<String, dynamic>;
-      return Surah(
-        m['n'] as int,
-        m['ar'] as String,
-        m['en'] as String,
-        m['meaning'] as String,
-        m['rev'] as String,
-        (m['ayahs'] as List).map((a) {
-          final ayah = (a as List).map((x) => x as String).toList();
-          ayah.add(index < bnPron.length ? bnPron[index] : '');
-          index++;
-          return ayah;
-        }).toList(),
-      );
-    }).toList();
-    return _cache!;
   }
 }
 
@@ -302,122 +350,87 @@ class _QuranViewState extends State<QuranView> {
         }),
         actions: const [SettingsActionButton(plain: true)],
       ),
-      body: FutureBuilder<List<Surah>>(
-        future: QuranData.load(),
-        builder: (context, snap) {
-          if (snap.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      size: 48,
-                      color: Colors.white70,
-                    ),
-                    const SizedBox(height: 12),
-                    Text('quran_load_error'.tr, textAlign: TextAlign.center),
-                    const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed: () => setState(() {
-                        QuranData._cache = null;
-                      }),
-                      child: Text('retry'.tr),
-                    ),
-                  ],
+      // Instant list from bundled metadata: no FutureBuilder, no
+      // progress spinner, no waiting for the 5.8 MB ayah parse (v18).
+      body: Obx(() {
+        final bn = c.bangla.value;
+        final q = query.trim().toLowerCase();
+        String norm(String v) =>
+            v.toLowerCase().replaceAll(RegExp(r"[-'\s]"), '');
+        String nameBnOf(SurahMeta s) => surahNamesBn[s.number - 1];
+        final filtered = surahMetas
+            .where(
+              (s) =>
+                  q.isEmpty ||
+                  s.nameEn.toLowerCase().contains(q) ||
+                  norm(s.nameEn).contains(norm(q)) ||
+                  nameBnOf(s).contains(query.trim()) ||
+                  norm(nameBnOf(s)).contains(norm(query.trim())) ||
+                  s.number.toString() == q ||
+                  s.nameAr.contains(query.trim()),
+            )
+            .toList();
+        final last =
+            surahMetas[(c.lastSurah.value - 1).clamp(0, surahMetas.length - 1)];
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: TextField(
+                decoration: InputDecoration(
+                  hintText: 'search_surah'.tr,
+                  prefixIcon: const Icon(Icons.search),
+                  border: const OutlineInputBorder(),
                 ),
+                onChanged: (v) => setState(() => query = v),
               ),
-            );
-          }
-          if (!snap.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final surahs = snap.data!;
-          final q = query.trim().toLowerCase();
-          String norm(String v) =>
-              v.toLowerCase().replaceAll(RegExp(r"[-'\s]"), '');
-          final filtered = surahs
-              .where(
-                (s) =>
-                    q.isEmpty ||
-                    s.nameEn.toLowerCase().contains(q) ||
-                    norm(s.nameEn).contains(norm(q)) ||
-                    s.nameBn.contains(query.trim()) ||
-                    norm(s.nameBn).contains(norm(query.trim())) ||
-                    s.number.toString() == q ||
-                    s.nameAr.contains(query.trim()),
-              )
-              .toList();
-          return Obx(() {
-            final bn = c.bangla.value;
-            final last =
-                surahs[(c.lastSurah.value - 1).clamp(0, surahs.length - 1)];
-            return Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: TextField(
-                    decoration: InputDecoration(
-                      hintText: 'search_surah'.tr,
-                      prefixIcon: const Icon(Icons.search),
-                      border: const OutlineInputBorder(),
+            ),
+            ListTile(
+              leading: const Icon(Icons.bookmark, color: Colors.white),
+              title: Text(
+                '${'last_read'.tr}: সূরা ${nameBnOf(last)} (${last.nameEn}) '
+                '(${bn ? PrayerService.toBanglaDigits('${c.lastSurah.value}:${c.lastAyah.value}') : '${c.lastSurah.value}:${c.lastAyah.value}'})',
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: () => QuranData.openReader(last),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ListView.builder(
+                itemCount: filtered.length,
+                itemBuilder: (context, i) {
+                  final s = filtered[i];
+                  return ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: Colors.white.withValues(alpha: 0.12),
+                      child: Text(
+                        bn
+                            ? PrayerService.toBanglaDigits('${s.number}')
+                            : '${s.number}',
+                        style: const TextStyle(color: Colors.white),
+                      ),
                     ),
-                    onChanged: (v) => setState(() => query = v),
-                  ),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.bookmark, color: Colors.white),
-                  title: Text(
-                    '${'last_read'.tr}: সূরা ${last.nameBn} (${last.nameEn}) '
-                    '(${bn ? PrayerService.toBanglaDigits('${c.lastSurah.value}:${c.lastAyah.value}') : '${c.lastSurah.value}:${c.lastAyah.value}'})',
-                  ),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () => Get.to(() => SurahReader(surah: last)),
-                ),
-                const Divider(height: 1),
-                Expanded(
-                  child: ListView.builder(
-                    itemCount: filtered.length,
-                    itemBuilder: (context, i) {
-                      final s = filtered[i];
-                      return ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: Colors.white.withValues(alpha: 0.12),
-                          child: Text(
-                            bn
-                                ? PrayerService.toBanglaDigits('${s.number}')
-                                : '${s.number}',
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                        ),
-                        title: Text(
-                          bn
-                              ? 'সূরা ${s.nameBn} (${s.nameEn})'
-                              : '${s.nameEn} (সূরা ${s.nameBn})',
-                        ),
-                        subtitle: Text(
-                          '${s.meaning} • ${s.revelation == 'Meccan' ? 'meccan'.tr : 'medinan'.tr} • '
-                          '${bn ? PrayerService.toBanglaDigits('${s.ayahs.length}') : s.ayahs.length} ${'ayahs'.tr}',
-                        ),
-                        trailing: Text(
-                          s.nameAr,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            color: Colors.white,
-                          ),
-                        ),
-                        onTap: () => Get.to(() => SurahReader(surah: s)),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            );
-          });
-        },
-      ),
+                    title: Text(
+                      bn
+                          ? 'সূরা ${nameBnOf(s)} (${s.nameEn})'
+                          : '${s.nameEn} (সূরা ${nameBnOf(s)})',
+                    ),
+                    subtitle: Text(
+                      '${s.meaning} \u2022 ${s.revelation == 'Meccan' ? 'meccan'.tr : 'medinan'.tr} \u2022 '
+                      '${bn ? PrayerService.toBanglaDigits('${s.ayahCount}') : s.ayahCount} ${'ayahs'.tr}',
+                    ),
+                    trailing: Text(
+                      s.nameAr,
+                      style: const TextStyle(fontSize: 20, color: Colors.white),
+                    ),
+                    onTap: () => QuranData.openReader(s),
+                  );
+                },
+              ),
+            ),
+          ],
+        );
+      }),
     );
   }
 }
@@ -811,48 +824,35 @@ class ImportantAmalView extends StatelessWidget {
         }),
         actions: const [SettingsActionButton()],
       ),
-      body: FutureBuilder<List<Surah>>(
-        future: QuranData.load(),
-        builder: (context, snap) {
-          if (snap.hasError) {
-            return Center(child: Text('quran_load_error'.tr));
-          }
-          if (!snap.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final surahs = snap.data!;
-          return Obx(() {
-            final bn = c.bangla.value;
-            return ListView.builder(
-              padding: const EdgeInsets.all(12),
-              itemCount: importantAmals.length,
-              itemBuilder: (context, i) {
-                final a = importantAmals[i];
-                final surah = surahs[a.surah - 1];
-                return Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.star, color: gold),
-                    title: Text(bn ? a.titleBn : a.titleEn),
-                    subtitle: Text(
-                      '${bn ? a.detailBn : a.detailEn} • '
-                      '${bn ? PrayerService.toBanglaDigits(a.ref) : a.ref}',
-                    ),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () => Get.to(
-                      () => SurahReader(
-                        surah: surah,
-                        ayah: a.startAyah,
-                        endAyah: a.endAyah ?? surah.ayahs.length,
-                        title: bn ? a.titleBn : a.titleEn,
-                      ),
-                    ),
-                  ),
-                );
-              },
+      // Instant list (v18): ayah data parses in the background from the
+      // splash; tapping awaits it only if it is not ready yet.
+      body: Obx(() {
+        final bn = c.bangla.value;
+        return ListView.builder(
+          padding: const EdgeInsets.all(12),
+          itemCount: importantAmals.length,
+          itemBuilder: (context, i) {
+            final a = importantAmals[i];
+            return Card(
+              child: ListTile(
+                leading: const Icon(Icons.star, color: gold),
+                title: Text(bn ? a.titleBn : a.titleEn),
+                subtitle: Text(
+                  '${bn ? a.detailBn : a.detailEn} \u2022 '
+                  '${bn ? PrayerService.toBanglaDigits(a.ref) : a.ref}',
+                ),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () => QuranData.openReader(
+                  surahMetas[a.surah - 1],
+                  ayah: a.startAyah,
+                  endAyah: a.endAyah,
+                  title: bn ? a.titleBn : a.titleEn,
+                ),
+              ),
             );
-          });
-        },
-      ),
+          },
+        );
+      }),
     );
   }
 }
