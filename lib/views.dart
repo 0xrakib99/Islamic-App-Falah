@@ -1,0 +1,469 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:hijri/hijri_calendar.dart';
+import 'package:intl/intl.dart';
+
+import 'app_controller.dart';
+import 'features.dart';
+import 'prayer_service.dart';
+
+const green = Color(0xFF0B5D3B);
+const gold = Color(0xFFC9A227);
+
+String waqtName(Waqt w) => w.name.tr;
+
+String fmtTime(DateTime t, bool bangla) {
+  final s = DateFormat('h:mm a').format(t);
+  return bangla ? PrayerService.toBanglaDigits(s) : s;
+}
+
+class Shell extends StatefulWidget {
+  const Shell({super.key});
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> {
+  int index = 0;
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      const HomeView(),
+      const PrayerView(),
+      const QuranView(),
+      const MoreView(),
+      const SettingsView(),
+    ];
+    return Scaffold(
+      body: pages[index],
+      bottomNavigationBar: Obx(() {
+        // Rebuild labels when language changes.
+        Get.find<AppController>().bangla.value;
+        return NavigationBar(
+          selectedIndex: index,
+          onDestinationSelected: (i) => setState(() => index = i),
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home),
+              label: 'home'.tr,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.mosque),
+              label: 'prayer'.tr,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.menu_book),
+              label: 'quran'.tr,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.grid_view),
+              label: 'more'.tr,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.settings),
+              label: 'settings'.tr,
+            ),
+          ],
+        );
+      }),
+    );
+  }
+}
+
+class PrayerList extends StatelessWidget {
+  const PrayerList({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final c = Get.find<AppController>();
+    return Obx(() {
+      final now = c.now.value;
+      final today = c.today;
+      final next = c.next;
+      return Column(
+        children: Waqt.values.map((w) {
+          final t = today.times[w]!;
+          final passed = t.isBefore(now);
+          final isNext =
+              w == next.waqt &&
+              next.time.day == now.day &&
+              next.time.month == now.month;
+          return Card(
+            color: isNext ? green.withValues(alpha: 0.12) : null,
+            child: ListTile(
+              leading: Icon(
+                w == Waqt.sunrise ? Icons.wb_sunny : Icons.mosque,
+                color: isNext ? gold : (passed ? Colors.grey : green),
+              ),
+              title: Text(
+                waqtName(w),
+                style: TextStyle(
+                  fontWeight: isNext ? FontWeight.bold : FontWeight.normal,
+                  color: passed && !isNext ? Colors.grey : null,
+                ),
+              ),
+              subtitle: passed && !isNext ? Text('passed'.tr) : null,
+              trailing: Text(
+                fmtTime(t, c.bangla.value),
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: isNext ? FontWeight.bold : FontWeight.w500,
+                  color: passed && !isNext ? Colors.grey : null,
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      );
+    });
+  }
+}
+
+class HomeView extends StatelessWidget {
+  const HomeView({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final c = Get.find<AppController>();
+    return Scaffold(
+      appBar: AppBar(title: Obx(() => Text('app_name'.tr))),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Obx(() {
+            final now = c.now.value;
+            final bn = c.bangla.value;
+            final hijri = HijriCalendar.fromDate(now);
+            final hijriMonthsBn = [
+              'মুহররম',
+              'সফর',
+              'রবিউল আউয়াল',
+              'রবিউস সানি',
+              'জমাদিউল আউয়াল',
+              'জমাদিউস সানি',
+              'রজব',
+              'শাবান',
+              'রমজান',
+              'শাওয়াল',
+              'জিলকদ',
+              'জিলহজ',
+            ];
+            final greg = DateFormat(
+              bn ? 'EEEE, d MMMM yyyy' : 'EEEE, d MMMM yyyy',
+              bn ? 'bn' : 'en',
+            ).format(now);
+            final hijriText = bn
+                ? '${PrayerService.toBanglaDigits(hijri.hDay.toString())} ${hijriMonthsBn[hijri.hMonth - 1]} ${PrayerService.toBanglaDigits(hijri.hYear.toString())} হিজরি'
+                : '${hijri.hDay} ${hijri.getLongMonthName()} ${hijri.hYear} AH';
+            final next = c.next;
+            final remaining = next.time.difference(now);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  bn ? PrayerService.toBanglaDigits(greg) : greg,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                Text(
+                  hijriText,
+                  style: TextStyle(color: gold, fontWeight: FontWeight.w600),
+                ),
+                Text('📍 ${c.locationLabel}'),
+                if (now.weekday == DateTime.friday)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      'friday'.tr,
+                      style: const TextStyle(
+                        color: green,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [green, Color(0xFF12805C)],
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: gold, width: 1.5),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        'next_prayer'.tr,
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                      Text(
+                        waqtName(next.waqt),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 34,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        fmtTime(next.time, bn),
+                        style: const TextStyle(color: gold, fontSize: 22),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${'remaining'.tr}: ${PrayerService.formatCountdown(remaining, bangla: bn)}',
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          }),
+          const SizedBox(height: 20),
+          Obx(
+            () => Text(
+              'today_prayers'.tr,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const PrayerList(),
+        ],
+      ),
+    );
+  }
+}
+
+class PrayerView extends StatelessWidget {
+  const PrayerView({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final c = Get.find<AppController>();
+    return Scaffold(
+      appBar: AppBar(title: Obx(() => Text('prayer'.tr))),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Obx(
+            () => Text(
+              '📍 ${c.locationLabel}  •  ${methodById(c.methodId.value).nameEn}',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          const SizedBox(height: 12),
+          const PrayerList(),
+        ],
+      ),
+    );
+  }
+}
+
+class SettingsView extends StatelessWidget {
+  const SettingsView({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final c = Get.find<AppController>();
+    return Scaffold(
+      appBar: AppBar(title: Obx(() => Text('settings'.tr))),
+      body: Obx(() {
+        final bn = c.bangla.value;
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text('location'.tr, style: Theme.of(context).textTheme.titleLarge),
+            ListTile(
+              leading: const Icon(Icons.my_location, color: green),
+              title: Text('use_gps'.tr),
+              subtitle: Text(c.locationLabel),
+              trailing: c.useGps.value
+                  ? const Icon(Icons.check_circle, color: green)
+                  : null,
+              onTap: () async {
+                final err = await c.useCurrentLocation();
+                Get.snackbar('app_name'.tr, err ?? 'location_saved'.tr);
+              },
+            ),
+            ...List.generate(bdCities.length, (i) {
+              final city = bdCities[i];
+              final selected = !c.useGps.value && c.cityIndex.value == i;
+              return ListTile(
+                leading: const Icon(Icons.location_city),
+                title: Text(bn ? city.nameBn : city.nameEn),
+                trailing: selected
+                    ? const Icon(Icons.check_circle, color: green)
+                    : null,
+                onTap: () => c.setCity(i),
+              );
+            }),
+            const Divider(height: 32),
+            Text('method'.tr, style: Theme.of(context).textTheme.titleLarge),
+            RadioGroup<String>(
+              groupValue: c.methodId.value,
+              onChanged: (v) => c.setMethod(v!),
+              child: Column(
+                children: methodOptions
+                    .map(
+                      (m) => RadioListTile<String>(
+                        value: m.id,
+                        title: Text(bn ? m.nameBn : m.nameEn),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+            const Divider(height: 32),
+            Text('madhab'.tr, style: Theme.of(context).textTheme.titleLarge),
+            RadioGroup<bool>(
+              groupValue: c.hanafi.value,
+              onChanged: (v) => c.setHanafi(v!),
+              child: Column(
+                children: [
+                  RadioListTile<bool>(value: true, title: Text('hanafi'.tr)),
+                  RadioListTile<bool>(value: false, title: Text('shafi'.tr)),
+                ],
+              ),
+            ),
+            const Divider(height: 32),
+            Text('language'.tr, style: Theme.of(context).textTheme.titleLarge),
+            RadioGroup<bool>(
+              groupValue: c.bangla.value,
+              onChanged: (v) => c.setBangla(v!),
+              child: const Column(
+                children: [
+                  RadioListTile<bool>(value: true, title: Text('বাংলা')),
+                  RadioListTile<bool>(value: false, title: Text('English')),
+                ],
+              ),
+            ),
+
+            const Divider(height: 32),
+            Text(
+              'notifications'.tr,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            if (kIsWeb)
+              ListTile(
+                leading: const Icon(Icons.notifications_off, color: green),
+                title: Text('notif_web_note'.tr),
+              )
+            else ...[
+              SwitchListTile(
+                secondary: const Icon(Icons.notifications_active, color: green),
+                title: Text('notif_master'.tr),
+                subtitle: Text('notif_master_sub'.tr),
+                value: c.notifEnabled.value,
+                onChanged: c.setNotifEnabled,
+              ),
+              if (c.notifPermission.value == false)
+                ListTile(
+                  leading: const Icon(Icons.warning_amber, color: Colors.red),
+                  title: Text('permission_needed'.tr),
+                  trailing: FilledButton(
+                    onPressed: c.requestNotificationPermission,
+                    child: Text('grant_permission'.tr),
+                  ),
+                )
+              else if (c.notifPermission.value == true)
+                ListTile(
+                  leading: const Icon(Icons.check_circle, color: green),
+                  title: Text('permission_granted'.tr),
+                ),
+              ListTile(
+                leading: const Icon(Icons.alarm, color: green),
+                title: Text('exact_alarm'.tr),
+                subtitle: Text(
+                  c.exactAlarmPermission.value == true
+                      ? 'exact_alarm_on'.tr
+                      : 'exact_alarm_off'.tr,
+                ),
+                trailing: c.exactAlarmPermission.value == true
+                    ? null
+                    : FilledButton(
+                        onPressed: c.requestExactAlarmPermission,
+                        child: Text('grant_permission'.tr),
+                      ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Text(
+                  'advance_reminder'.tr,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Wrap(
+                  spacing: 8,
+                  children: [0, 5, 10, 15, 30].map((m) {
+                    final label = m == 0
+                        ? 'advance_none'.tr
+                        : '${bn ? PrayerService.toBanglaDigits(m.toString()) : m} ${'minutes_before'.tr}';
+                    return ChoiceChip(
+                      label: Text(label),
+                      selected: c.advanceMinutes.value == m,
+                      onSelected: (_) => c.setAdvanceMinutes(m),
+                    );
+                  }).toList(),
+                ),
+              ),
+              SwitchListTile(
+                secondary: const Icon(Icons.volume_up, color: green),
+                title: Text('notif_sound'.tr),
+                value: c.notifSound.value,
+                onChanged: c.setNotifSound,
+              ),
+              SwitchListTile(
+                secondary: const Icon(Icons.vibration, color: green),
+                title: Text('notif_vibration'.tr),
+                value: c.notifVibration.value,
+                onChanged: c.setNotifVibration,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Text(
+                  'per_waqt'.tr,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              ...Waqt.values.map(
+                (w) => SwitchListTile(
+                  secondary: Icon(
+                    w == Waqt.sunrise ? Icons.wb_sunny : Icons.mosque,
+                    color: green,
+                  ),
+                  title: Text(waqtName(w)),
+                  value: c.waqtNotif[w] ?? false,
+                  onChanged: (v) => c.setWaqtNotif(w, v),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Text(
+                  '${'scheduled'.tr}: ${bn ? PrayerService.toBanglaDigits(c.scheduledCount.value.toString()) : c.scheduledCount.value}',
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: FilledButton.icon(
+                  onPressed: () async {
+                    await c.sendTestNotification();
+                    Get.snackbar('app_name'.tr, 'test_notification'.tr);
+                  },
+                  icon: const Icon(Icons.notifications),
+                  label: Text('test_notification'.tr),
+                ),
+              ),
+            ],
+            const Divider(height: 32),
+            SwitchListTile(
+              title: Text(
+                '${'theme'.tr}: ${c.dark.value ? 'dark'.tr : 'light'.tr}',
+              ),
+              value: c.dark.value,
+              onChanged: c.setDark,
+            ),
+          ],
+        );
+      }),
+    );
+  }
+}

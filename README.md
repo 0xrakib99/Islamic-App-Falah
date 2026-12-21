@@ -1,0 +1,50 @@
+# Falah (ফালাহ)
+
+Islamic app by Rakib Al Hasan / Code Craft BD — prayer times, Friday amal,
+Quran & surah, dua, hadith, tasbih, qibla and Hijri calendar.
+Bangla + English. Offline-first, no account.
+
+## Roadmap (10 phases)
+
+1. ✅ Setup, Theme, Navigation, Home UI
+2. ✅ Five Prayer Times (offline calculation, GPS/city, method, madhab)
+3. ✅ Notification & Reminder
+4. ✅ Friday Special Amal
+5. ✅ Quran & Surah
+6. ✅ Dua Collection
+7. ✅ Hadith Collection
+8. ✅ Tasbih & Qibla
+9. ✅ Hijri Calendar
+10. ✅ Testing & Final Release
+
+## Tech
+
+Flutter, GetX, adhan (prayer calculation), geolocator, shared_preferences,
+intl, hijri. Application ID `com.rakib.falah`.
+
+## Run
+
+```
+flutter pub get
+flutter run -d emulator-5554
+flutter test
+```
+
+Web (PC Edge):
+
+
+flutter run -d edge
+
+## Features
+- 5 waqt prayer times (offline), live countdown, Hijri date
+- Prayer notifications + advance reminder, per-waqt/sound/vibration settings, boot reschedule
+- Friday amal (morning/noon/afternoon/night) with reminders and weekly progress
+- Full Quran (114 surahs, 6236 ayahs): Arabic + Bangla translation + transliteration, search, last-read, font size
+- Dua collection with favorites; Hadith collection with sources, search, favorites
+- Tasbih counter (targets, vibration); Qibla compass (bearing + sensor heading)
+- Hijri calendar month view, important days, date converter
+- Bangla (default) + English, light/dark, green-gold theme; web (Edge) support, notifications Android-only
+
+Quran text/translation/transliteration data: AlQuran Cloud editions
+(quran-uthmani, bn.bengali, en.transliteration), bundled offline in
+assets/quran.json.
