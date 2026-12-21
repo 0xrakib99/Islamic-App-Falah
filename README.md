@@ -52,3 +52,26 @@ al_quran Flutter package (MIT, Khalid Hassan) pronunciation_bn data;
 pronunciation (Muslim Bangla / ThisTimeBD). All bundled offline in
 assets/quran.json +
 assets/quran_bn_pronunciation.json.
+
+## Project structure
+
+```
+lib/
+  main.dart                 App entry, splash gate, theme
+  controllers/              GetX controllers (app, home)
+  screens/                  main_views (shell/home/prayer/settings),
+                            feature_views (Quran, dua, hadith, tasbih,
+                            qibla, Hijri, Friday/important amal, More)
+  widgets/                  premium_theme (premium AppBar, themed
+                            scaffold), home_scenes (15 animated themes)
+  services/                 prayer calculation, notifications
+  data/                     Bangladesh districts/thanas, Islamic data
+  core/                     translations (Bangla + English)
+test/                       widget + unit tests
+assets/                     Quran data, logo, splash
+```
+
+The 15 animated themes (Settings -> App theme / background) apply to
+every screen; the premium glass AppBar and bottom-navigation colours
+follow the selected theme's accent.
+

@@ -1,6 +1,6 @@
-import 'package:falah/app_controller.dart';
-import 'package:falah/home_controller.dart';
-import 'package:falah/prayer_service.dart';
+import 'package:falah/controllers/app_controller.dart';
+import 'package:falah/controllers/home_controller.dart';
+import 'package:falah/services/prayer_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 

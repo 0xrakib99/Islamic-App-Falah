@@ -1,11 +1,11 @@
-import 'package:falah/app_controller.dart';
-import 'package:falah/home_scenes.dart';
+import 'package:falah/controllers/app_controller.dart';
+import 'package:falah/widgets/home_scenes.dart';
 import 'package:falah/main.dart';
-import 'package:falah/translations.dart';
-import 'package:falah/views.dart';
+import 'package:falah/core/translations.dart';
+import 'package:falah/screens/main_views.dart';
 import 'dart:ui' as ui;
 
-import 'package:falah/home_controller.dart';
+import 'package:falah/controllers/home_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
-import 'app_controller.dart';
-import 'home_controller.dart';
-import 'notification_service.dart';
-import 'translations.dart';
-import 'views.dart';
+import 'package:falah/controllers/app_controller.dart';
+import 'package:falah/controllers/home_controller.dart';
+import 'package:falah/services/notification_service.dart';
+import 'package:falah/core/translations.dart';
+import 'package:falah/screens/main_views.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

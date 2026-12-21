@@ -1,6 +1,6 @@
-import 'package:falah/app_controller.dart';
-import 'package:falah/features.dart';
-import 'package:falah/translations.dart';
+import 'package:falah/controllers/app_controller.dart';
+import 'package:falah/screens/feature_views.dart';
+import 'package:falah/core/translations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';

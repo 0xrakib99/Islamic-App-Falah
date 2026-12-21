@@ -1,5 +1,5 @@
-import 'package:falah/features.dart';
-import 'package:falah/islamic_data.dart';
+import 'package:falah/screens/feature_views.dart';
+import 'package:falah/data/islamic_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -9,14 +9,24 @@ void main() {
   });
 
   test('friday sections cover morning/noon/afternoon/night', () {
-    expect(fridaySections.map((s) => s.id).toList(),
-        ['morning', 'noon', 'afternoon', 'night']);
-    expect(fridaySections.expand((s) => s.items).length, greaterThanOrEqualTo(12));
+    expect(fridaySections.map((s) => s.id).toList(), [
+      'morning',
+      'noon',
+      'afternoon',
+      'night',
+    ]);
+    expect(
+      fridaySections.expand((s) => s.items).length,
+      greaterThanOrEqualTo(12),
+    );
   });
 
   test('dua and hadith content present with sources', () {
     expect(duas.length, greaterThanOrEqualTo(12));
-    expect(duas.every((d) => d.arabic.isNotEmpty && d.meaningBn.isNotEmpty), isTrue);
+    expect(
+      duas.every((d) => d.arabic.isNotEmpty && d.meaningBn.isNotEmpty),
+      isTrue,
+    );
     expect(hadiths.length, greaterThanOrEqualTo(10));
     expect(hadiths.every((h) => h.source.isNotEmpty), isTrue);
   });
