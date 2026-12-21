@@ -88,8 +88,7 @@ void main() {
       date: DateTime(2026, 12, 21),
       lat: d.lat,
       lng: d.lng,
-      methodId: 'karachi',
-      hanafi: true,
+        hanafi: true,
     );
     final a = calc(dhaka);
     final b = calc(chattogram);

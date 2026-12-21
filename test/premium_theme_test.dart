@@ -131,12 +131,25 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    // Settings via gear: themed, picker renamed app theme.
+    // Settings via gear: themed. v17: no calculation method section and
+    // no duplicate theme tile inside Settings (palette icon only).
     await tester.tap(find.byIcon(Icons.settings));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(SettingsView), findsOneWidget);
     expect(find.byType(AnimatedHomeBackground), findsWidgets);
+    expect(find.text('হিসাবের পদ্ধতি'), findsNothing);
+    expect(find.text('করাচি (বাংলাদেশ)'), findsNothing);
+    expect(find.byIcon(Icons.wallpaper), findsNothing);
+    expect(find.text('অ্যাপ থিম / ব্যাকগ্রাউন্ড'), findsNothing);
+    // Madhab choice stays; theme palette in Settings AppBar still opens.
+    await tester.scrollUntilVisible(find.text('আসরের মাযহাব'), 200);
+    expect(find.text('হানাফি'), findsOneWidget);
+    expect(find.byIcon(Icons.palette), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.palette));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(HomeScenePickerView), findsOneWidget);
     expect(tester.takeException(), isNull);
     await cleanup(tester);
   });

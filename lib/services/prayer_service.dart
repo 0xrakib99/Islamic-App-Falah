@@ -2,57 +2,6 @@ import 'package:adhan/adhan.dart';
 
 enum Waqt { fajr, sunrise, dhuhr, asr, maghrib, isha }
 
-class MethodOption {
-  final String id;
-  final String nameBn;
-  final String nameEn;
-  final CalculationMethod method;
-  const MethodOption(this.id, this.nameBn, this.nameEn, this.method);
-}
-
-const List<MethodOption> methodOptions = [
-  MethodOption(
-    'karachi',
-    'করাচি (বাংলাদেশ)',
-    'Karachi',
-    CalculationMethod.karachi,
-  ),
-  MethodOption(
-    'mwl',
-    'মুসলিম ওয়ার্ল্ড লীগ',
-    'Muslim World League',
-    CalculationMethod.muslim_world_league,
-  ),
-  MethodOption(
-    'isna',
-    'ISNA (উত্তর আমেরিকা)',
-    'ISNA',
-    CalculationMethod.north_america,
-  ),
-  MethodOption('egyptian', 'মিশরীয়', 'Egyptian', CalculationMethod.egyptian),
-  MethodOption(
-    'umm_al_qura',
-    'উম্মুল কুরা (মক্কা)',
-    'Umm al-Qura',
-    CalculationMethod.umm_al_qura,
-  ),
-  MethodOption('dubai', 'দুবাই', 'Dubai', CalculationMethod.dubai),
-  MethodOption('kuwait', 'কুয়েত', 'Kuwait', CalculationMethod.kuwait),
-  MethodOption('qatar', 'কাতার', 'Qatar', CalculationMethod.qatar),
-  MethodOption(
-    'singapore',
-    'সিঙ্গাপুর',
-    'Singapore',
-    CalculationMethod.singapore,
-  ),
-  MethodOption('turkey', 'তুরস্ক', 'Turkey', CalculationMethod.turkey),
-];
-
-MethodOption methodById(String id) => methodOptions.firstWhere(
-  (m) => m.id == id,
-  orElse: () => methodOptions.first,
-);
-
 class DayPrayers {
   final DateTime date;
   final Map<Waqt, DateTime> times;
@@ -70,10 +19,10 @@ class PrayerService {
     required DateTime date,
     required double lat,
     required double lng,
-    required String methodId,
     required bool hanafi,
   }) {
-    final params = methodById(methodId).method.getParameters();
+    // Fixed Karachi calculation (Bangladesh standard); no user setting (v17).
+    final params = CalculationMethod.karachi.getParameters();
     params.madhab = hanafi ? Madhab.hanafi : Madhab.shafi;
     final pt = PrayerTimes(
       Coordinates(lat, lng),

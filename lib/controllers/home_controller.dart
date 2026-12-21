@@ -35,7 +35,7 @@ class HomeController extends GetxController {
   /// Current time, updated every second by the timer.
   final now = DateTime.now().obs;
 
-  /// Today's prayer times for the selected location/method/madhab.
+  /// Today's prayer times for the selected location/madhab.
   final todayPrayers = Rxn<DayPrayers>();
 
   /// The next of the five prayers (tomorrow's Fajr after Isha).
@@ -65,7 +65,6 @@ class HomeController extends GetxController {
     _workers.add(
       everAll([
         app.bangla,
-        app.methodId,
         app.hanafi,
         app.districtId,
         app.thanaId,
@@ -98,14 +97,12 @@ class HomeController extends GetxController {
       date: now.value,
       lat: app.lat,
       lng: app.lng,
-      methodId: app.methodId.value,
       hanafi: app.hanafi.value,
     );
     _tomorrowPrayers = PrayerService.calculate(
       date: now.value.add(const Duration(days: 1)),
       lat: app.lat,
       lng: app.lng,
-      methodId: app.methodId.value,
       hanafi: app.hanafi.value,
     );
     _updateNext();

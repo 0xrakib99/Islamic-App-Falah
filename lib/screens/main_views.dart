@@ -405,7 +405,7 @@ class PrayerView extends StatelessWidget {
         children: [
           Obx(
             () => Text(
-              '📍 ${c.locationLabel}  •  ${methodById(c.methodId.value).nameEn}',
+              '📍 ${c.locationLabel}',
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
@@ -455,22 +455,6 @@ class SettingsView extends StatelessWidget {
               isThreeLine: true,
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Get.to(() => const BdLocationPickerView()),
-            ),
-            const Divider(height: 32),
-            Text('method'.tr, style: Theme.of(context).textTheme.titleLarge),
-            RadioGroup<String>(
-              groupValue: c.methodId.value,
-              onChanged: (v) => c.setMethod(v!),
-              child: Column(
-                children: methodOptions
-                    .map(
-                      (m) => RadioListTile<String>(
-                        value: m.id,
-                        title: Text(bn ? m.nameBn : m.nameEn),
-                      ),
-                    )
-                    .toList(),
-              ),
             ),
             const Divider(height: 32),
             Text('madhab'.tr, style: Theme.of(context).textTheme.titleLarge),
@@ -623,15 +607,6 @@ class SettingsView extends StatelessWidget {
               value: c.dark.value,
               onChanged: c.setDark,
             ),
-            ListTile(
-              leading: const Icon(Icons.wallpaper, color: green),
-              title: Text('home_scene'.tr),
-              subtitle: Text(
-                '${c.bangla.value ? homeScenes[c.homeScene.value].nameBn : homeScenes[c.homeScene.value].nameEn} • ${'home_scene_sub'.tr}',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Get.to(() => const HomeScenePickerView()),
-            ),
           ],
         );
       }),
@@ -639,7 +614,7 @@ class SettingsView extends StatelessWidget {
   }
 }
 
-/// Picker for the 15 animated app themes (AppBar palette / Settings).
+/// Picker for the 15 animated app themes (AppBar palette only, v17).
 class HomeScenePickerView extends StatelessWidget {
   const HomeScenePickerView({super.key});
   @override

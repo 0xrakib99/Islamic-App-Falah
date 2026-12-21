@@ -9,14 +9,12 @@ void main() {
     date: DateTime(2026, 12, 21),
     lat: 23.8103,
     lng: 90.4125,
-    methodId: 'karachi',
     hanafi: true,
   );
   final tomorrow = PrayerService.calculate(
     date: DateTime(2026, 12, 22),
     lat: 23.8103,
     lng: 90.4125,
-    methodId: 'karachi',
     hanafi: true,
   );
 
@@ -40,8 +38,7 @@ void main() {
       date: DateTime(2026, 12, 21),
       lat: 23.8103,
       lng: 90.4125,
-      methodId: 'karachi',
-      hanafi: false,
+        hanafi: false,
     );
     expect(day.times[Waqt.asr]!.isAfter(shafi.times[Waqt.asr]!), isTrue);
   });
@@ -93,15 +90,12 @@ void main() {
     final c = AppController();
     await c.load();
     expect(c.bangla.value, isTrue);
-    expect(c.methodId.value, 'karachi');
-    await c.setMethod('mwl');
     await c.setHanafi(false);
     await c.setLocation(36, 281); // Sylhet district, Sylhet Sadar thana
     await c.setBangla(false);
 
     final c2 = AppController();
     await c2.load();
-    expect(c2.methodId.value, 'mwl');
     expect(c2.hanafi.value, isFalse);
     expect(c2.districtId.value, 36);
     expect(c2.thanaId.value, 281);

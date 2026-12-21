@@ -13,7 +13,6 @@ class AppController extends GetxController {
 
   final bangla = true.obs;
   final dark = false.obs;
-  final methodId = 'karachi'.obs;
   final hanafi = true.obs;
 
   /// Selected Bangladesh district (64) and thana/upazila (495).
@@ -95,7 +94,9 @@ class AppController extends GetxController {
     _prefs = await SharedPreferences.getInstance();
     bangla.value = _prefs.getBool('bangla') ?? true;
     dark.value = _prefs.getBool('dark') ?? false;
-    methodId.value = _prefs.getString('methodId') ?? 'karachi';
+    // v17: calculation method setting removed (fixed Karachi);
+    // drop any previously saved choice so times stay on Karachi.
+    await _prefs.remove('methodId');
     hanafi.value = _prefs.getBool('hanafi') ?? true;
     // Location: Bangladesh district + thana. Migrate the old 10-city
     // selection (cityIndex) to that district's centre on first run.
@@ -176,12 +177,6 @@ class AppController extends GetxController {
     applyLocaleTheme();
   }
 
-  Future<void> setMethod(String id) async {
-    methodId.value = id;
-    await _prefs.setString('methodId', id);
-    await rescheduleNotifications();
-  }
-
   Future<void> setHanafi(bool v) async {
     hanafi.value = v;
     await _prefs.setBool('hanafi', v);
@@ -259,7 +254,6 @@ class AppController extends GetxController {
         date: base.add(Duration(days: i)),
         lat: lat,
         lng: lng,
-        methodId: methodId.value,
         hanafi: hanafi.value,
       ),
     );
