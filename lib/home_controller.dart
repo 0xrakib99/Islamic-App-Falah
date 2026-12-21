@@ -47,7 +47,7 @@ class HomeController extends GetxController {
   /// Whether today is Friday (shows the Jummah greeting).
   final isFriday = false.obs;
 
-  /// Selected city / GPS label, mirrors the app settings.
+  /// Selected district/thana / GPS label, mirrors the app settings.
   final locationLabel = ''.obs;
 
   /// Mirrors the language setting so Obx sections rebuild on change.
@@ -67,7 +67,8 @@ class HomeController extends GetxController {
         app.bangla,
         app.methodId,
         app.hanafi,
-        app.cityIndex,
+        app.districtId,
+        app.thanaId,
         app.useGps,
         app.gpsLat,
         app.gpsLng,

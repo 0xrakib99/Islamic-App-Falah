@@ -36,7 +36,7 @@ void main() {
     expect(c.nextPrayer.value!.waqt, Waqt.dhuhr);
     expect(c.countdown.value, c.nextPrayer.value!.time.difference(fakeNow));
     expect(c.isFriday.value, isFalse);
-    expect(c.locationLabel.value, 'ঢাকা');
+    expect(c.locationLabel.value, 'ঢাকা সদর, ঢাকা');
     expect(c.bangla.value, isTrue);
     c.onClose();
   });
@@ -62,14 +62,15 @@ void main() {
   test('settings change refreshes home observables via worker', () async {
     final c = makeController();
     final dhakaFajr = c.todayPrayers.value!.times[Waqt.fajr];
-    app.cityIndex.value = 1; // Chattogram
+    app.districtId.value = 8; // Chattogram district
+    app.thanaId.value = 0; // district centre
     await Future<void>.delayed(Duration.zero);
-    expect(c.locationLabel.value, 'চট্টগ্রাম');
+    expect(c.locationLabel.value, 'চট্টগ্রাম সদর, চট্টগ্রাম');
     expect(c.todayPrayers.value!.times[Waqt.fajr], isNot(dhakaFajr));
     app.bangla.value = false;
     await Future<void>.delayed(Duration.zero);
     expect(c.bangla.value, isFalse);
-    expect(c.locationLabel.value, 'Chattogram');
+    expect(c.locationLabel.value, 'Chattogram Sadar, Chattogram');
     c.onClose();
   });
 

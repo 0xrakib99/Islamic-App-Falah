@@ -96,14 +96,19 @@ void main() {
     expect(c.methodId.value, 'karachi');
     await c.setMethod('mwl');
     await c.setHanafi(false);
-    await c.setCity(4);
+    await c.setLocation(36, 281); // Sylhet district, Sylhet Sadar thana
     await c.setBangla(false);
 
     final c2 = AppController();
     await c2.load();
     expect(c2.methodId.value, 'mwl');
     expect(c2.hanafi.value, isFalse);
-    expect(c2.cityIndex.value, 4);
+    expect(c2.districtId.value, 36);
+    expect(c2.thanaId.value, 281);
+    expect(
+      c2.locationLabel,
+      contains('Sylhet'),
+    ); // language set to English above
     expect(c2.bangla.value, isFalse);
   });
 }

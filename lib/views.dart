@@ -5,6 +5,7 @@ import 'package:hijri/hijri_calendar.dart';
 import 'package:intl/intl.dart';
 
 import 'app_controller.dart';
+import 'bd_locations.dart';
 import 'home_controller.dart';
 import 'features.dart';
 import 'prayer_service.dart';
@@ -42,12 +43,7 @@ class Shell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = Get.find<AppController>();
-    const pages = [
-      HomeView(),
-      PrayerView(),
-      QuranView(),
-      MoreView(),
-    ];
+    const pages = [HomeView(), PrayerView(), QuranView(), MoreView()];
     return Scaffold(
       body: Obx(() => pages[app.shellIndex.value]),
       bottomNavigationBar: Obx(() {
@@ -322,18 +318,14 @@ class SettingsView extends StatelessWidget {
                 Get.snackbar('app_name'.tr, err ?? 'location_saved'.tr);
               },
             ),
-            ...List.generate(bdCities.length, (i) {
-              final city = bdCities[i];
-              final selected = !c.useGps.value && c.cityIndex.value == i;
-              return ListTile(
-                leading: const Icon(Icons.location_city),
-                title: Text(bn ? city.nameBn : city.nameEn),
-                trailing: selected
-                    ? const Icon(Icons.check_circle, color: green)
-                    : null,
-                onTap: () => c.setCity(i),
-              );
-            }),
+            ListTile(
+              leading: const Icon(Icons.location_city, color: green),
+              title: Text('select_location'.tr),
+              subtitle: Text('${c.locationLabel}\n${'bd_only'.tr}'),
+              isThreeLine: true,
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Get.to(() => const BdLocationPickerView()),
+            ),
             const Divider(height: 32),
             Text('method'.tr, style: Theme.of(context).textTheme.titleLarge),
             RadioGroup<String>(
@@ -500,6 +492,217 @@ class SettingsView extends StatelessWidget {
               ),
               value: c.dark.value,
               onChanged: c.setDark,
+            ),
+          ],
+        );
+      }),
+    );
+  }
+}
+
+/// Bangladesh-only location picker: searchable 64 districts, then the
+/// district's thana/upazila list (also searchable). Searching from the
+/// district page also matches thana names directly.
+class BdLocationPickerView extends StatefulWidget {
+  const BdLocationPickerView({super.key});
+  @override
+  State<BdLocationPickerView> createState() => _BdLocationPickerViewState();
+}
+
+class _BdLocationPickerViewState extends State<BdLocationPickerView> {
+  String _query = '';
+
+  bool _matches(String bn, String en, String q) =>
+      bn.contains(q) || en.toLowerCase().contains(q.toLowerCase());
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Get.find<AppController>();
+    return Scaffold(
+      appBar: AppBar(
+        title: Obx(() {
+          c.bangla.value;
+          return Text('select_location'.tr);
+        }),
+      ),
+      body: Obx(() {
+        final bn = c.bangla.value;
+        // Read selection synchronously so Obx tracks it.
+        final selectedDistrictId = c.districtId.value;
+        final q = _query.trim();
+        final districts = q.isEmpty
+            ? bdDistricts
+            : bdDistricts
+                  .where((d) => _matches(d.nameBn, d.nameEn, q))
+                  .toList();
+        final thanaHits = q.isEmpty
+            ? const <(BdDistrict, BdThana)>[]
+            : [
+                for (final d in bdDistricts)
+                  for (final t in d.thanas)
+                    if (_matches(t.nameBn, t.nameEn, q)) (d, t),
+              ];
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: TextField(
+                decoration: InputDecoration(
+                  hintText: 'search_district_thana'.tr,
+                  prefixIcon: const Icon(Icons.search),
+                  border: const OutlineInputBorder(),
+                ),
+                onChanged: (v) => setState(() => _query = v),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                    child: Text(
+                      '${'district'.tr} (${bn ? PrayerService.toBanglaDigits(districts.length.toString()) : districts.length})',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  for (final d in districts)
+                    ListTile(
+                      leading: const Icon(Icons.location_city),
+                      title: Text(bn ? d.nameBn : d.nameEn),
+                      subtitle: Text(
+                        bn
+                            ? '${PrayerService.toBanglaDigits(d.thanas.length.toString())} থানা / উপজেলা'
+                            : '${d.thanas.length} thana / upazila',
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (!c.useGps.value && selectedDistrictId == d.id)
+                            const Icon(Icons.check_circle, color: green),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
+                      onTap: () => Get.to(() => BdThanaPickerView(district: d)),
+                    ),
+                  if (thanaHits.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                      child: Text(
+                        'thana'.tr,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    for (final (d, t) in thanaHits)
+                      ListTile(
+                        leading: const Icon(Icons.place, color: green),
+                        title: Text(bn ? t.nameBn : t.nameEn),
+                        subtitle: Text(bn ? d.nameBn : d.nameEn),
+                        trailing:
+                            !c.useGps.value &&
+                                selectedDistrictId == d.id &&
+                                c.thanaId.value == t.id
+                            ? const Icon(Icons.check_circle, color: green)
+                            : null,
+                        onTap: () async {
+                          await c.setLocation(d.id, t.id);
+                          Get.back();
+                        },
+                      ),
+                    const Divider(),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        );
+      }),
+    );
+  }
+}
+
+/// Thana/upazila list for one district, with the district centre first.
+class BdThanaPickerView extends StatefulWidget {
+  const BdThanaPickerView({super.key, required this.district});
+  final BdDistrict district;
+  @override
+  State<BdThanaPickerView> createState() => _BdThanaPickerViewState();
+}
+
+class _BdThanaPickerViewState extends State<BdThanaPickerView> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Get.find<AppController>();
+    final d = widget.district;
+    return Scaffold(
+      appBar: AppBar(
+        title: Obx(() {
+          final bn = c.bangla.value;
+          return Text('${bn ? d.nameBn : d.nameEn} — ${'select_thana'.tr}');
+        }),
+      ),
+      body: Obx(() {
+        final bn = c.bangla.value;
+        final selectedThanaId = c.thanaId.value;
+        final isSelectedDistrict =
+            !c.useGps.value && c.districtId.value == d.id;
+        final q = _query.trim();
+        final thanas = q.isEmpty
+            ? d.thanas
+            : d.thanas
+                  .where(
+                    (t) =>
+                        t.nameBn.contains(q) ||
+                        t.nameEn.toLowerCase().contains(q.toLowerCase()),
+                  )
+                  .toList();
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: TextField(
+                decoration: InputDecoration(
+                  hintText: 'search_district_thana'.tr,
+                  prefixIcon: const Icon(Icons.search),
+                  border: const OutlineInputBorder(),
+                ),
+                onChanged: (v) => setState(() => _query = v),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.location_city, color: green),
+                    title: Text(bn ? '${d.nameBn} সদর' : '${d.nameEn} Sadar'),
+                    subtitle: Text('district_center'.tr),
+                    trailing: isSelectedDistrict && selectedThanaId == 0
+                        ? const Icon(Icons.check_circle, color: green)
+                        : null,
+                    onTap: () async {
+                      await c.setLocation(d.id, 0);
+                      Get.back();
+                      Get.back();
+                    },
+                  ),
+                  const Divider(),
+                  for (final t in thanas)
+                    ListTile(
+                      leading: const Icon(Icons.place),
+                      title: Text(bn ? t.nameBn : t.nameEn),
+                      subtitle: Text(bn ? d.nameBn : d.nameEn),
+                      trailing: isSelectedDistrict && selectedThanaId == t.id
+                          ? const Icon(Icons.check_circle, color: green)
+                          : null,
+                      onTap: () async {
+                        await c.setLocation(d.id, t.id);
+                        Get.back();
+                        Get.back();
+                      },
+                    ),
+                ],
+              ),
             ),
           ],
         );

@@ -3,6 +3,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'bd_locations.dart';
 import 'islamic_data.dart';
 import 'notification_service.dart';
 import 'prayer_service.dart';
@@ -14,7 +15,11 @@ class AppController extends GetxController {
   final dark = false.obs;
   final methodId = 'karachi'.obs;
   final hanafi = true.obs;
-  final cityIndex = 0.obs;
+
+  /// Selected Bangladesh district (64) and thana/upazila (495).
+  /// thanaId 0 means the district centre (sadar town) is selected.
+  final districtId = 47.obs; // Dhaka
+  final thanaId = 0.obs;
   final useGps = false.obs;
   final gpsLat = RxnDouble();
   final gpsLng = RxnDouble();
@@ -52,19 +57,34 @@ class AppController extends GetxController {
   /// Settings is not a tab; the AppBar gear opens it as a pushed screen.
   final shellIndex = 0.obs;
 
-  double get lat => (useGps.value && gpsLat.value != null)
-      ? gpsLat.value!
-      : bdCities[cityIndex.value].lat;
-  double get lng => (useGps.value && gpsLng.value != null)
-      ? gpsLng.value!
-      : bdCities[cityIndex.value].lng;
+  BdDistrict get district => bdDistrictById(districtId.value);
+  BdThana? get thana => bdThanaById(district, thanaId.value);
+
+  bool get _gpsActive =>
+      useGps.value &&
+      gpsLat.value != null &&
+      gpsLng.value != null &&
+      isInBangladesh(gpsLat.value!, gpsLng.value!);
+
+  double get lat => _gpsActive ? gpsLat.value! : (thana?.lat ?? district.lat);
+  double get lng => _gpsActive ? gpsLng.value! : (thana?.lng ?? district.lng);
 
   String get locationLabel {
-    if (useGps.value && gpsLat.value != null) {
-      return bangla.value ? 'আমার অবস্থান (GPS)' : 'My location (GPS)';
+    final bn = bangla.value;
+    if (_gpsActive) {
+      final (d, t) = nearestBdThana(gpsLat.value!, gpsLng.value!);
+      return bn
+          ? 'GPS • ${t.nameBn}, ${d.nameBn}'
+          : 'GPS • ${t.nameEn}, ${d.nameEn}';
     }
-    final c = bdCities[cityIndex.value];
-    return bangla.value ? c.nameBn : c.nameEn;
+    final d = district;
+    final t = thana;
+    if (t == null) {
+      return bn
+          ? '${d.nameBn} সদর, ${d.nameBn}'
+          : '${d.nameEn} Sadar, ${d.nameEn}';
+    }
+    return bn ? '${t.nameBn}, ${d.nameBn}' : '${t.nameEn}, ${d.nameEn}';
   }
 
   Future<void> load() async {
@@ -73,13 +93,33 @@ class AppController extends GetxController {
     dark.value = _prefs.getBool('dark') ?? false;
     methodId.value = _prefs.getString('methodId') ?? 'karachi';
     hanafi.value = _prefs.getBool('hanafi') ?? true;
-    cityIndex.value = (_prefs.getInt('cityIndex') ?? 0).clamp(
-      0,
-      bdCities.length - 1,
-    );
+    // Location: Bangladesh district + thana. Migrate the old 10-city
+    // selection (cityIndex) to that district's centre on first run.
+    final savedDistrict = _prefs.getInt('districtId');
+    if (savedDistrict != null) {
+      districtId.value = bdDistrictById(savedDistrict).id;
+      thanaId.value = _prefs.getInt('thanaId') ?? 0;
+      if (thanaId.value != 0 && thana == null) thanaId.value = 0;
+    } else {
+      const legacyCityDistrictIds = [47, 8, 27, 15, 36, 33, 59, 62, 1, 43];
+      final legacy = (_prefs.getInt('cityIndex') ?? 0).clamp(
+        0,
+        legacyCityDistrictIds.length - 1,
+      );
+      districtId.value = legacyCityDistrictIds[legacy];
+      thanaId.value = 0;
+    }
     useGps.value = _prefs.getBool('useGps') ?? false;
     gpsLat.value = _prefs.getDouble('gpsLat');
     gpsLng.value = _prefs.getDouble('gpsLng');
+    // Location is Bangladesh only: a saved GPS point outside BD is ignored
+    // and the selected district/thana is used instead.
+    if (useGps.value &&
+        (gpsLat.value == null ||
+            gpsLng.value == null ||
+            !isInBangladesh(gpsLat.value!, gpsLng.value!))) {
+      useGps.value = false;
+    }
     notifEnabled.value = _prefs.getBool('notifEnabled') ?? true;
     advanceMinutes.value = _prefs.getInt('advanceMinutes') ?? 10;
     notifSound.value = _prefs.getBool('notifSound') ?? true;
@@ -134,10 +174,17 @@ class AppController extends GetxController {
     await rescheduleNotifications();
   }
 
-  Future<void> setCity(int i) async {
-    cityIndex.value = i;
+  /// Select a Bangladesh district + thana (thanaId 0 = district centre).
+  /// Prayer times recalculate and notifications reschedule immediately.
+  Future<void> setLocation(int districtIdValue, int thanaIdValue) async {
+    districtId.value = bdDistrictById(districtIdValue).id;
+    thanaId.value =
+        (thanaIdValue != 0 && bdThanaById(district, thanaIdValue) == null)
+        ? 0
+        : thanaIdValue;
     useGps.value = false;
-    await _prefs.setInt('cityIndex', i);
+    await _prefs.setInt('districtId', districtId.value);
+    await _prefs.setInt('thanaId', thanaId.value);
     await _prefs.setBool('useGps', false);
     await rescheduleNotifications();
   }
@@ -159,8 +206,8 @@ class AppController extends GetxController {
       if (perm == LocationPermission.denied ||
           perm == LocationPermission.deniedForever) {
         return bn
-            ? 'Location permission দেওয়া হয়নি। শহর বেছে নিয়েও ব্যবহার করা যাবে।'
-            : 'Location permission not granted. You can pick a city instead.';
+            ? 'Location permission দেওয়া হয়নি। জেলা ও থানা বেছে নিয়েও ব্যবহার করা যাবে।'
+            : 'Location permission not granted. You can select your district and thana instead.';
       }
       final pos = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
@@ -168,6 +215,11 @@ class AppController extends GetxController {
           timeLimit: Duration(seconds: 15),
         ),
       );
+      if (!isInBangladesh(pos.latitude, pos.longitude)) {
+        return bn
+            ? 'আপনার GPS অবস্থান বাংলাদেশের বাইরে। অনুগ্রহ করে আপনার জেলা ও থানা বেছে নিন।'
+            : 'Your GPS location is outside Bangladesh. Please select your district and thana.';
+      }
       gpsLat.value = pos.latitude;
       gpsLng.value = pos.longitude;
       useGps.value = true;
@@ -178,8 +230,8 @@ class AppController extends GetxController {
       return null;
     } catch (_) {
       return bn
-          ? 'অবস্থান পাওয়া যায়নি। শহর বেছে নিন।'
-          : 'Could not get location. Please pick a city.';
+          ? 'অবস্থান পাওয়া যায়নি। জেলা ও থানা বেছে নিন।'
+          : 'Could not get location. Please select your district and thana.';
     }
   }
 

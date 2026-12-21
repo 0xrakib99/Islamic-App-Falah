@@ -1,0 +1,757 @@
+// Bangladesh administrative locations: 64 districts and 495 thana/upazila,
+// each with Bangla + English names and WGS84 coordinates, bundled offline.
+//
+// Source: Bangladesh Bureau of Statistics (BBS) geocodes / UN OCHA COD-AB
+// administrative boundaries, via the open bangladesh-geo-api dataset
+// (https://github.com/imtiazcyou/bangladesh-geo-api). District coordinates
+// are the district town / DC office point; thana/upazila coordinates are the
+// BBS reference point for that upazila. Prayer-time differences within a
+// thana are under a minute, so this precision is more than sufficient.
+
+class BdThana {
+  final int id;
+  final String nameBn;
+  final String nameEn;
+  final double lat;
+  final double lng;
+  const BdThana(this.id, this.nameBn, this.nameEn, this.lat, this.lng);
+}
+
+class BdDistrict {
+  final int id;
+  final String nameBn;
+  final String nameEn;
+  final double lat;
+  final double lng;
+  final List<BdThana> thanas;
+  const BdDistrict(
+    this.id,
+    this.nameBn,
+    this.nameEn,
+    this.lat,
+    this.lng,
+    this.thanas,
+  );
+}
+
+const List<BdDistrict> bdDistricts = [
+  BdDistrict(28, 'বাগেরহাট', 'Bagerhat', 22.651568, 89.785938, [
+    BdThana(216, 'বাগেরহাট সদর', 'Bagerhat Sadar', 22.676129, 89.762675),
+    BdThana(223, 'চিতলমারী', 'Chitalmari', 22.81114, 89.865254),
+    BdThana(215, 'ফকিরহাট', 'Fakirhat', 22.742619, 89.666103),
+    BdThana(221, 'কচুয়া', 'Kachua', 22.652138, 89.873945),
+    BdThana(217, 'মোল্লাহাট', 'Mollahat', 22.884178, 89.772989),
+    BdThana(222, 'মোংলা', 'Mongla', 22.116537, 89.659665),
+    BdThana(220, 'মোড়েলগঞ্জ', 'Morelganj', 22.483321, 89.834225),
+    BdThana(219, 'রামপাল', 'Rampal', 22.590313, 89.651358),
+    BdThana(218, 'শরণখোলা', 'Sharankhola', 22.063085, 89.82172),
+  ]),
+  BdDistrict(11, 'বান্দরবান', 'Bandarban', 22.1953275, 92.2183773, [
+    BdThana(98, 'আলীকদম', 'Alikadam', 21.596186, 92.403371),
+    BdThana(97, 'বান্দরবান সদর', 'Bandarban Sadar', 22.065455, 92.232666),
+    BdThana(101, 'লামা', 'Lama', 21.810288, 92.211562),
+    BdThana(99, 'নাইক্ষ্যংছড়ি', 'Naikkhongchhari', 21.471396, 92.242977),
+    BdThana(100, 'রোয়াংছড়ি', 'Rowangchhari', 22.199403, 92.35191),
+    BdThana(102, 'রুমা', 'Ruma', 22.007778, 92.448552),
+    BdThana(103, 'থানচি', 'Thanchi', 21.642617, 92.533262),
+  ]),
+  BdDistrict(35, 'বরগুনা', 'Barguna', 22.159182, 90.125581, [
+    BdThana(266, 'আমতলী', 'Amtali', 22.146503, 90.270037),
+    BdThana(269, 'বামনা', 'Bamna', 22.27233, 90.057296),
+    BdThana(267, 'বরগুনা সদর', 'Barguna Sadar', 22.12685, 90.101696),
+    BdThana(268, 'বেতাগী', 'Betagi', 22.348185, 90.14936),
+    BdThana(270, 'পাথরঘাটা', 'Patharghata', 22.08968, 89.959429),
+    BdThana(271, 'তালতলি', 'Taltali', 21.967595, 90.100588),
+  ]),
+  BdDistrict(33, 'বরিশাল', 'Barishal', 22.7004179, 90.3731568, [
+    BdThana(255, 'আগৈলঝাড়া', 'Agailjhara', 22.967643, 90.140472),
+    BdThana(251, 'বাবুগঞ্জ', 'Babuganj', 22.824616, 90.312726),
+    BdThana(250, 'বাকেরগঞ্জ', 'Bakerganj', 22.554782, 90.390075),
+    BdThana(253, 'বানারীপাড়া', 'Banaripara', 22.811187, 90.129167),
+    BdThana(249, 'বরিশাল সদর', 'Barishal Sadar (Kotwali)', 22.714811, 90.4096),
+    BdThana(254, 'গৌরনদী', 'Gaurnadi', 22.969815, 90.242853),
+    BdThana(258, 'হিজলা', 'Hijla', 22.962802, 90.551824),
+    BdThana(256, 'মেহেন্দিগঞ্জ', 'Mehendiganj', 22.815971, 90.519015),
+    BdThana(257, 'মুলাদী', 'Muladi', 22.955149, 90.376),
+    BdThana(252, 'উজিরপুর', 'Ujirpur', 22.865749, 90.164973),
+  ]),
+  BdDistrict(34, 'ভোলা', 'Bhola', 22.685923, 90.648179, [
+    BdThana(259, 'ভোলা সদর', 'Bhola Sadar', 22.707235, 90.63054),
+    BdThana(260, 'বোরহান উদ্দিন', 'Borhanuddin', 22.485409, 90.71538),
+    BdThana(261, 'চরফ্যাশন', 'Charfasson', 22.044862, 90.724599),
+    BdThana(262, 'দৌলতখান', 'Daulatkhan', 22.642087, 90.745479),
+    BdThana(265, 'লালমোহন', 'Lalmohan', 22.302344, 90.77137),
+    BdThana(263, 'মনপুরা', 'Monpura', 22.222165, 90.943081),
+    BdThana(264, 'তজুমদ্দিন', 'Tazumuddin', 22.452548, 90.859818),
+  ]),
+  BdDistrict(14, 'বগুড়া', 'Bogura', 24.8465228, 89.377755, [
+    BdThana(127, 'আদমদিঘি', 'Adamdighi', 24.80009, 89.059681),
+    BdThana(123, 'বগুড়া সদর', 'Bogura Sadar', 24.895399, 89.356055),
+    BdThana(130, 'ধুনট', 'Dhunat', 24.682603, 89.550157),
+    BdThana(126, 'দুপচাচিঁয়া', 'Dupchachia', 24.882366, 89.13984),
+    BdThana(131, 'গাবতলী', 'Gabtali', 24.887241, 89.46483),
+    BdThana(122, 'কাহালু', 'Kahaloo', 24.832509, 89.251424),
+    BdThana(128, 'নন্দিগ্রাম', 'Nandigram', 24.681185, 89.227157),
+    BdThana(124, 'সারিয়াকান্দি', 'Sariakandi', 24.878908, 89.616563),
+    BdThana(125, 'শাজাহানপুর', 'Shajahanpur', 24.760217, 89.37556),
+    BdThana(132, 'শেরপুর', 'Sherpur', 24.628676, 89.422571),
+    BdThana(133, 'শিবগঞ্জ', 'Shibganj', 25.016835, 89.306493),
+    BdThana(129, 'সোনাতলা', 'Sonatala', 24.997365, 89.51418),
+  ]),
+  BdDistrict(3, 'ব্রাহ্মণবাড়িয়া', 'Brahmanbaria', 23.9570904, 91.1119286, [
+    BdThana(29, 'আখাউড়া', 'Akhaura', 23.840669, 91.190189),
+    BdThana(28, 'আশুগঞ্জ', 'Ashuganj', 24.018142, 91.018337),
+    BdThana(31, 'বাঞ্ছারামপুর', 'Banchharampur', 23.780534, 90.807323),
+    BdThana(32, 'বিজয়নগর', 'Bijoynagar', 23.99153, 91.227368),
+    BdThana(
+      24,
+      'ব্রাহ্মণবাড়িয়া সদর',
+      'Brahmanbaria Sadar',
+      23.949931,
+      91.115945,
+    ),
+    BdThana(25, 'কসবা', 'Kasba', 23.760868, 91.131324),
+    BdThana(30, 'নবীনগর', 'Nabinagar', 23.86327, 90.979673),
+    BdThana(26, 'নাসিরনগর', 'Nasirnagar', 24.18226, 91.187125),
+    BdThana(27, 'সরাইল', 'Sarail', 24.102509, 91.113238),
+  ]),
+  BdDistrict(6, 'চাঁদপুর', 'Chandpur', 23.2332585, 90.6712912, [
+    BdThana(55, 'চাঁদপুর সদর', 'Chandpur Sadar', 23.231752, 90.65137),
+    BdThana(59, 'ফরিদগঞ্জ', 'Faridganj', 23.144155, 90.761904),
+    BdThana(52, 'হাইমচর', 'Haimchar', 23.076609, 90.617166),
+    BdThana(57, 'হাজীগঞ্জ', 'Hajiganj', 23.257796, 90.837478),
+    BdThana(53, 'কচুয়া', 'Kachua', 23.359265, 90.882893),
+    BdThana(56, 'মতলব দক্ষিণ', 'Matlab Dakkhin', 23.348151, 90.747309),
+    BdThana(58, 'মতলব উত্তর', 'Matlab Uttar', 23.410135, 90.641063),
+    BdThana(54, 'শাহরাস্তি', 'Shahrasti', 23.205879, 90.956917),
+  ]),
+  BdDistrict(18, 'চাঁপাইনবাবগঞ্জ', 'Chapainababganj', 24.5965034, 88.2775122, [
+    BdThana(158, 'ভোলাহাট', 'Bholahat', 24.897217, 88.209493),
+    BdThana(
+      155,
+      'চাঁপাইনবাবগঞ্জ সদর',
+      'Chapainawabganj Sadar',
+      24.565342,
+      88.258065,
+    ),
+    BdThana(156, 'গোমস্তাপুর', 'Gomastapur', 24.858573, 88.355447),
+    BdThana(157, 'নাচোল', 'Nachole', 24.727063, 88.396318),
+    BdThana(159, 'শিবগঞ্জ', 'Shibganj', 24.705016, 88.154879),
+  ]),
+  BdDistrict(8, 'চট্টগ্রাম', 'Chattogram', 22.335109, 91.834073, [
+    BdThana(72, 'আনোয়ারা', 'Anwara', 22.197574, 91.878693),
+    BdThana(70, 'বাঁশখালী', 'Banshkhali', 22.017271, 91.938099),
+    BdThana(71, 'বোয়ালখালী', 'Boalkhali', 22.377295, 91.966221),
+    BdThana(73, 'চন্দনাইশ', 'Chandanaish', 22.212399, 92.06454),
+    BdThana(77, 'ফটিকছড়ি', 'Fatikchhari', 22.755458, 91.748867),
+    BdThana(76, 'হাটহাজারী', 'Hathazari', 22.526199, 91.79785),
+    BdThana(79, 'কর্ণফুলী', 'Karnaphuli', 22.287196, 91.846012),
+    BdThana(75, 'লোহাগাড়া', 'Lohagara', 21.986074, 92.112049),
+    BdThana(67, 'মীরসরাই', 'Mirsarai', 22.80385, 91.547561),
+    BdThana(68, 'পটিয়া', 'Patiya', 22.293142, 91.987421),
+    BdThana(65, 'রাঙ্গুনিয়া', 'Rangunia', 22.466178, 92.068347),
+    BdThana(78, 'রাউজান', 'Raozan', 22.519651, 91.917279),
+    BdThana(69, 'সন্দ্বীপ', 'Sandwip', 22.510617, 91.457879),
+    BdThana(74, 'সাতকানিয়া', 'Satkania', 22.105926, 92.059509),
+    BdThana(66, 'সীতাকুন্ড', 'Sitakunda', 22.543032, 91.656901),
+  ]),
+  BdDistrict(24, 'চুয়াডাঙ্গা', 'Chuadanga', 23.6401961, 88.841841, [
+    BdThana(193, 'আলমডাঙ্গা', 'Alamdanga', 23.729523, 88.908246),
+    BdThana(192, 'চুয়াডাঙ্গা সদর', 'Chuadanga Sadar', 23.589457, 88.885448),
+    BdThana(194, 'দামুড়হুদা', 'Damurhuda', 23.592016, 88.739782),
+    BdThana(195, 'জীবননগর', 'Jibannagar', 23.442976, 88.850265),
+  ]),
+  BdDistrict(9, 'কক্সবাজার', 'Cox\'s Bazar', 21.44315751, 91.97381741, [
+    BdThana(81, 'চকরিয়া', 'Chakaria', 21.741109, 92.051734),
+    BdThana(80, 'কক্সবাজার সদর', 'Coxs Bazar Sadar', 21.466115, 92.015643),
+    BdThana(492, 'ঈদগাঁও', 'Eidgaon', 21.555821, 92.059158),
+    BdThana(82, 'কুতুবদিয়া', 'Kutubdia', 21.838007, 91.862545),
+    BdThana(84, 'মহেশখালী', 'Maheshkhali', 21.607189, 91.919559),
+    BdThana(85, 'পেকুয়া', 'Pekua', 21.815939, 91.944745),
+    BdThana(86, 'রামু', 'Ramu', 21.438788, 92.120364),
+    BdThana(87, 'টেকনাফ', 'Teknaf', 20.969251, 92.237068),
+    BdThana(83, 'উখিয়া', 'Ukhia', 21.228063, 92.115336),
+  ]),
+  BdDistrict(1, 'কুমিল্লা', 'Cumilla', 23.4682747, 91.1788135, [
+    BdThana(11, 'কুমিল্লা আদর্শ সদর', 'Adarsha Sadar', 23.479775, 91.156745),
+    BdThana(2, 'বরুড়া', 'Barura', 23.356885, 91.040026),
+    BdThana(3, 'ব্রাহ্মণপাড়া', 'Brahmanpara', 23.647011, 91.095958),
+    BdThana(16, 'বুড়িচং', 'Burichang', 23.535183, 91.116872),
+    BdThana(4, 'চান্দিনা', 'Chandina', 23.446279, 90.944815),
+    BdThana(5, 'চৌদ্দগ্রাম', 'Chauddagram', 23.221837, 91.279694),
+    BdThana(6, 'দাউদকান্দি', 'Daudkandi', 23.502938, 90.773102),
+    BdThana(1, 'দেবিদ্বার', 'Debidwar', 23.579748, 90.998086),
+    BdThana(7, 'হোমনা', 'Homna', 23.680002, 90.811499),
+    BdThana(8, 'লাকসাম', 'Laksam', 23.231444, 91.104876),
+    BdThana(17, 'লালমাই', 'Lalmai', 23.297666, 91.159441),
+    BdThana(13, 'মনোহরগঞ্জ', 'Manoharganj', 23.13847, 91.066707),
+    BdThana(12, 'মেঘনা', 'Meghna', 23.62584, 90.690212),
+    BdThana(9, 'মুরাদনগর', 'Muradnagar', 23.678096, 90.942812),
+    BdThana(10, 'নাঙ্গলকোট', 'Nangalkot', 23.140252, 91.209099),
+    BdThana(14, 'সদর দক্ষিণ', 'Sadar Dakkhin', 23.388335, 91.202211),
+    BdThana(15, 'তিতাস', 'Titas', 23.590906, 90.79551),
+  ]),
+  BdDistrict(47, 'ঢাকা', 'Dhaka', 23.7115253, 90.4111451, [
+    BdThana(366, 'ধামরাই', 'Dhamrai', 23.938978, 90.140803),
+    BdThana(369, 'দোহার', 'Dohar', 23.60158, 90.108406),
+    BdThana(367, 'কেরাণীগঞ্জ', 'Keraniganj', 23.694331, 90.343658),
+    BdThana(368, 'নবাবগঞ্জ', 'Nawabganj', 23.672426, 90.160801),
+    BdThana(365, 'সাভার', 'Savar', 23.879951, 90.280571),
+  ]),
+  BdDistrict(54, 'দিনাজপুর', 'Dinajpur', 25.6217061, 88.6354504, [
+    BdThana(407, 'বিরামপুর', 'Birampur', 25.379938, 88.963402),
+    BdThana(405, 'বীরগঞ্জ', 'Birganj', 25.929422, 88.625782),
+    BdThana(415, 'বিরল', 'Birol', 25.646891, 88.547226),
+    BdThana(409, 'বোচাগঞ্জ', 'Bochaganj', 25.786215, 88.453324),
+    BdThana(416, 'চিরিরবন্দর', 'Chirirbandar', 25.666732, 88.783257),
+    BdThana(412, 'দিনাজপুর সদর', 'Dinajpur Sadar', 25.608209, 88.675718),
+    BdThana(411, 'ফুলবাড়ী', 'Fulbari', 25.471379, 88.900737),
+    BdThana(406, 'ঘোড়াঘাট', 'Ghoraghat', 25.287333, 89.214751),
+    BdThana(413, 'হাকিমপুর', 'Hakimpur', 25.292767, 89.061204),
+    BdThana(410, 'কাহারোল', 'Kaharole', 25.802457, 88.5985),
+    BdThana(414, 'খানসামা', 'Khansama', 25.871701, 88.7646),
+    BdThana(404, 'নবাবগঞ্জ', 'Nababganj', 25.42089, 89.090557),
+    BdThana(408, 'পার্বতীপুর', 'Parbatipur', 25.619768, 88.922969),
+  ]),
+  BdDistrict(52, 'ফরিদপুর', 'Faridpur', 23.6070822, 89.8429406, [
+    BdThana(391, 'আলফাডাঙ্গা', 'Alfadanga', 23.295135, 89.67033),
+    BdThana(395, 'ভাঙ্গা', 'Bhanga', 23.3891, 90.010002),
+    BdThana(392, 'বোয়ালমারী', 'Boalmari', 23.398676, 89.692422),
+    BdThana(396, 'চরভদ্রাসন', 'Char Bhadrasan', 23.590051, 89.980127),
+    BdThana(390, 'ফরিদপুর সদর', 'Faridpur Sadar', 23.597431, 89.812724),
+    BdThana(397, 'মধুখালী', 'Madhukhali', 23.5411, 89.611128),
+    BdThana(394, 'নগরকান্দা', 'Nagarkanda', 23.434332, 89.895622),
+    BdThana(393, 'সদরপুর', 'Sadarpur', 23.498412, 90.050925),
+    BdThana(398, 'সালথা', 'Saltha', 23.418045, 89.800786),
+  ]),
+  BdDistrict(2, 'ফেনী', 'Feni', 23.023231, 91.3840844, [
+    BdThana(18, 'ছাগলনাইয়া', 'Chhagalnaiya', 23.020169, 91.506511),
+    BdThana(23, 'দাগনভূঞা', 'Daganbhuiyan', 22.972026, 91.299971),
+    BdThana(19, 'ফেনী সদর', 'Feni Sadar', 22.990713, 91.415857),
+    BdThana(21, 'ফুলগাজী', 'Fulgazi', 23.118465, 91.441644),
+    BdThana(22, 'পরশুরাম', 'Parashuram', 23.202442, 91.438492),
+    BdThana(20, 'সোনাগাজী', 'Sonagazi', 22.85375, 91.396878),
+  ]),
+  BdDistrict(57, 'গাইবান্ধা', 'Gaibandha', 25.328751, 89.528088, [
+    BdThana(434, 'ফুলছড়ি', 'Fulchhari', 25.253785, 89.653259),
+    BdThana(429, 'গাইবান্ধা সদর', 'Gaibandha Sadar', 25.350016, 89.565615),
+    BdThana(432, 'গোবিন্দগঞ্জ', 'Gobindaganj', 25.157732, 89.369727),
+    BdThana(430, 'পলাশবাড়ী', 'Palashbari', 25.265065, 89.391751),
+    BdThana(428, 'সাদুল্লাপুর', 'Sadullapur', 25.394855, 89.42569),
+    BdThana(431, 'সাঘাটা', 'Saghata', 25.125192, 89.563451),
+    BdThana(433, 'সুন্দরগঞ্জ', 'Sundarganj', 25.510163, 89.561826),
+  ]),
+  BdDistrict(41, 'গাজীপুর', 'Gazipur', 24.0022858, 90.4264283, [
+    BdThana(320, 'গাজীপুর সদর', 'Gazipur Sadar', 24.084861, 90.424756),
+    BdThana(318, 'কালিয়াকৈর', 'Kaliakair', 24.102214, 90.265552),
+    BdThana(317, 'কালীগঞ্জ', 'Kaliganj', 23.964818, 90.555228),
+    BdThana(319, 'কাপাসিয়া', 'Kapasia', 24.147795, 90.60046),
+    BdThana(321, 'শ্রীপুর', 'Sreepur', 24.205809, 90.44363),
+  ]),
+  BdDistrict(51, 'গোপালগঞ্জ', 'Gopalganj', 23.0050857, 89.8266059, [
+    BdThana(385, 'গোপালগঞ্জ সদর', 'Gopalganj Sadar', 23.060562, 89.847674),
+    BdThana(386, 'কাশিয়ানী', 'Kashiani', 23.191313, 89.79519),
+    BdThana(388, 'কোটালীপাড়া', 'Kotalipara', 23.010519, 90.020199),
+    BdThana(389, 'মুকসুদপুর', 'Muksudpur', 23.266149, 89.915757),
+    BdThana(387, 'টুংগীপাড়া', 'Tungipara', 22.923595, 89.902235),
+  ]),
+  BdDistrict(38, 'হবিগঞ্জ', 'Habiganj', 24.374945, 91.41553, [
+    BdThana(294, 'আজমিরীগঞ্জ', 'Ajmiriganj', 24.553511, 91.281394),
+    BdThana(293, 'বাহুবল', 'Bahubal', 24.361388, 91.54464),
+    BdThana(295, 'বানিয়াচং', 'Baniachong', 24.49883, 91.366856),
+    BdThana(297, 'চুনারুঘাট', 'Chunarughat', 24.180004, 91.515822),
+    BdThana(298, 'হবিগঞ্জ সদর', 'Habiganj Sadar', 24.350931, 91.41578),
+    BdThana(296, 'লাখাই', 'Lakhai', 24.298515, 91.260892),
+    BdThana(299, 'মাধবপুর', 'Madhabpur', 24.120358, 91.337394),
+    BdThana(292, 'নবীগঞ্জ', 'Nabiganj', 24.570719, 91.548185),
+    BdThana(495, 'শায়েস্তাগঞ্জ', 'Shayestaganj', 24.274977, 91.406819),
+  ]),
+  BdDistrict(63, 'জামালপুর', 'Jamalpur', 24.937533, 89.937775, [
+    BdThana(481, 'বকশীগঞ্জ', 'Bakshiganj', 25.214432, 89.852166),
+    BdThana(478, 'দেওয়ানগঞ্জ', 'Dewanganj', 25.267971, 89.766309),
+    BdThana(477, 'ইসলামপুর', 'Islampur', 25.075644, 89.763064),
+    BdThana(475, 'জামালপুর সদর', 'Jamalpur Sadar', 24.842759, 90.015241),
+    BdThana(480, 'মাদারগঞ্জ', 'Madarganj', 24.885109, 89.741789),
+    BdThana(476, 'মেলান্দহ', 'Melandaha', 24.955993, 89.827987),
+    BdThana(479, 'সরিষাবাড়ী', 'Sarishabari', 24.721554, 89.830614),
+  ]),
+  BdDistrict(20, 'যশোর', 'Jashore', 23.16643, 89.2081126, [
+    BdThana(172, 'অভয়নগর', 'Abhaynagar', 23.017704, 89.419682),
+    BdThana(173, 'বাঘারপাড়া', 'Bagharpara', 23.24253, 89.33539),
+    BdThana(174, 'চৌগাছা', 'Chaugachha', 23.263253, 89.023287),
+    BdThana(177, 'যশোর সদর', 'Jashore Sadar', 23.182478, 89.218856),
+    BdThana(175, 'ঝিকরগাছা', 'Jhikargachha', 23.068731, 89.054285),
+    BdThana(176, 'কেশবপুর', 'Keshabpur', 22.880374, 89.231526),
+    BdThana(171, 'মণিরামপুর', 'Manirampur', 23.006456, 89.219861),
+    BdThana(178, 'শার্শা', 'Sharsha', 23.044792, 88.941097),
+  ]),
+  BdDistrict(30, 'ঝালকাঠি', 'Jhalokati', 22.6422689, 90.2003932, [
+    BdThana(230, 'ঝালকাঠি সদর', 'Jhalokathi Sadar', 22.679779, 90.192753),
+    BdThana(231, 'কাঠালিয়া', 'Kanthalia', 22.419413, 90.102061),
+    BdThana(232, 'নলছিটি', 'Nalchhity', 22.601028, 90.27149),
+    BdThana(233, 'রাজাপুর', 'Rajapur', 22.549658, 90.130944),
+  ]),
+  BdDistrict(29, 'ঝিনাইদহ', 'Jhenaidah', 23.5448176, 89.1539213, [
+    BdThana(226, 'হরিণাকুন্ডু', 'Harinakundu', 23.643509, 89.07687),
+    BdThana(224, 'ঝিনাইদহ সদর', 'Jhenaidah Sadar', 23.516387, 89.157535),
+    BdThana(227, 'কালীগঞ্জ', 'Kaliganj', 23.369595, 89.152335),
+    BdThana(228, 'কোটচাঁদপুর', 'Kotchandpur', 23.44497, 89.001417),
+    BdThana(229, 'মহেশপুর', 'Maheshpur', 23.320172, 88.8597),
+    BdThana(225, 'শৈলকুপা', 'Shailkupa', 23.663621, 89.242619),
+  ]),
+  BdDistrict(17, 'জয়পুরহাট', 'Joypurhat', 25.09636876, 89.0400428, [
+    BdThana(150, 'আক্কেলপুর', 'Akkelpur', 24.933485, 89.042027),
+    BdThana(154, 'জয়পুরহাট সদর', 'Joypurhat Sadar', 25.107655, 89.021454),
+    BdThana(151, 'কালাই', 'Kalai', 25.078081, 89.19884),
+    BdThana(152, 'ক্ষেতলাল', 'Khetlal', 25.02339, 89.117669),
+    BdThana(153, 'পাঁচবিবি', 'Panchbibi', 25.204984, 89.071865),
+  ]),
+  BdDistrict(10, 'খাগড়াছড়ি', 'Khagrachhari', 23.119285, 91.984663, [
+    BdThana(89, 'দিঘীনালা', 'Dighinala', 23.415796, 92.059004),
+    BdThana(96, 'গুইমারা', 'Guimara', 22.958161, 91.922641),
+    BdThana(88, 'খাগড়াছড়ি সদর', 'Khagrachhari Sadar', 23.158403, 91.998341),
+    BdThana(91, 'লক্ষীছড়ি', 'Lakkhichhari', 22.783616, 91.931079),
+    BdThana(92, 'মহালছড়ি', 'Mahalchhari', 22.983506, 92.049455),
+    BdThana(93, 'মানিকছড়ি', 'Manikchhari', 22.851869, 91.82678),
+    BdThana(95, 'মাটিরাঙ্গা', 'Matiranga', 23.162685, 91.854911),
+    BdThana(90, 'পানছড়ি', 'Panchhari', 23.342187, 91.924587),
+    BdThana(94, 'রামগড়', 'Ramgarh', 22.954037, 91.77613),
+  ]),
+  BdDistrict(27, 'খুলনা', 'Khulna', 22.815774, 89.568679, [
+    BdThana(212, 'বটিয়াঘাটা', 'Batiaghata', 22.71334, 89.514915),
+    BdThana(213, 'দাকোপ', 'Dacope', 22.242031, 89.526376),
+    BdThana(208, 'দিঘলিয়া', 'Dighalia', 22.921514, 89.553779),
+    BdThana(211, 'ডুমুরিয়া', 'Dumuria', 22.805763, 89.398027),
+    BdThana(214, 'কয়রা', 'Koyra', 22.077883, 89.395057),
+    BdThana(206, 'পাইকগাছা', 'Paikgachha', 22.590067, 89.340202),
+    BdThana(207, 'ফুলতলা', 'Phultala', 22.948309, 89.454168),
+    BdThana(209, 'রূপসা', 'Rupsa', 22.819227, 89.636234),
+    BdThana(210, 'তেরখাদা', 'Terokhada', 22.913974, 89.655123),
+  ]),
+  BdDistrict(45, 'কিশোরগঞ্জ', 'Kishoreganj', 24.444937, 90.776575, [
+    BdThana(355, 'অষ্টগ্রাম', 'Austagram', 24.323587, 91.122496),
+    BdThana(354, 'বাজিতপুর', 'Bajitpur', 24.226622, 90.948464),
+    BdThana(347, 'ভৈরব', 'Bhairab', 24.102211, 90.981204),
+    BdThana(349, 'হোসেনপুর', 'Hossainpur', 24.448328, 90.663354),
+    BdThana(345, 'ইটনা', 'Itna', 24.550933, 91.08405),
+    BdThana(353, 'করিমগঞ্জ', 'Karimganj', 24.45434, 90.896353),
+    BdThana(346, 'কটিয়াদী', 'Katiadi', 24.295219, 90.820847),
+    BdThana(352, 'কিশোরগঞ্জ সদর', 'Kishoreganj Sadar', 24.42595, 90.783256),
+    BdThana(351, 'কুলিয়ারচর', 'Kuliarchar', 24.153111, 90.886613),
+    BdThana(356, 'মিঠামইন', 'Mithamain', 24.433149, 91.110901),
+    BdThana(357, 'নিকলী', 'Nikli', 24.338281, 90.960938),
+    BdThana(350, 'পাকুন্দিয়া', 'Pakundia', 24.321489, 90.693661),
+    BdThana(348, 'তাড়াইল', 'Tarail', 24.550871, 90.890539),
+  ]),
+  BdDistrict(60, 'কুড়িগ্রাম', 'Kurigram', 25.805445, 89.636174, [
+    BdThana(450, 'ভুরুঙ্গামারী', 'Bhurungamari', 26.115526, 89.693409),
+    BdThana(454, 'চিলমারী', 'Chilmari', 25.563938, 89.71821),
+    BdThana(448, 'কুড়িগ্রাম সদর', 'Kurigram Sadar', 25.827258, 89.691464),
+    BdThana(449, 'নাগেশ্বরী', 'Nageshwari', 25.959922, 89.739544),
+    BdThana(451, 'ফুলবাড়ী', 'Phulbari', 25.94769, 89.571724),
+    BdThana(452, 'রাজারহাট', 'Rajarhat', 25.787414, 89.541597),
+    BdThana(456, 'চর রাজিবপুর', 'Rajibpur', 25.444292, 89.764208),
+    BdThana(455, 'রৌমারী', 'Roumari', 25.593067, 89.828081),
+    BdThana(453, 'উলিপুর', 'Ulipur', 25.689708, 89.668734),
+  ]),
+  BdDistrict(25, 'কুষ্টিয়া', 'Kushtia', 23.901258, 89.120482, [
+    BdThana(201, 'ভেড়ামারা', 'Bheramara', 24.056281, 88.981155),
+    BdThana(200, 'দৌলতপুর', 'Daulatpur', 24.03426, 88.83554),
+    BdThana(198, 'খোকসা', 'Khoksa', 23.810843, 89.300404),
+    BdThana(197, 'কুমারখালী', 'Kumarkhali', 23.858176, 89.210338),
+    BdThana(196, 'কুষ্টিয়া সদর', 'Kushtia Sadar', 23.824477, 89.089785),
+    BdThana(199, 'মিরপুর', 'Mirpur', 23.897158, 88.986172),
+  ]),
+  BdDistrict(7, 'লক্ষ্মীপুর', 'Lakshmipur', 22.942477, 90.841184, [
+    BdThana(61, 'কমলনগর', 'Kamalnagar', 22.757436, 90.853751),
+    BdThana(60, 'লক্ষ্মীপুর সদর', 'Lakshmipur Sadar', 22.911274, 90.843898),
+    BdThana(62, 'রায়পুর', 'Raipur', 23.004694, 90.731526),
+    BdThana(64, 'রামগঞ্জ', 'Ramganj', 23.096754, 90.872726),
+    BdThana(63, 'রামগতি', 'Ramgati', 22.624904, 90.922237),
+  ]),
+  BdDistrict(55, 'লালমনিরহাট', 'Lalmonirhat', 25.9165451, 89.4532409, [
+    BdThana(421, 'আদিতমারী', 'Aditmari', 25.942959, 89.368193),
+    BdThana(419, 'হাতীবান্ধা', 'Hatibandha', 26.120267, 89.143628),
+    BdThana(418, 'কালীগঞ্জ', 'Kaliganj', 25.985613, 89.241706),
+    BdThana(417, 'লালমনিরহাট সদর', 'Lalmonirhat Sadar', 25.878702, 89.453362),
+    BdThana(420, 'পাটগ্রাম', 'Patgram', 26.343425, 89.01952),
+  ]),
+  BdDistrict(50, 'মাদারীপুর', 'Madaripur', 23.164102, 90.1896805, [
+    BdThana(494, 'ডাসার', 'Dasar', 23.092038, 90.160684),
+    BdThana(383, 'কালকিনি', 'Kalkini', 23.067021, 90.28068),
+    BdThana(381, 'মাদারীপুর সদর', 'Madaripur Sadar', 23.19122, 90.178397),
+    BdThana(384, 'রাজৈর', 'Rajoir', 23.20208, 90.03857),
+    BdThana(382, 'শিবচর', 'Shibchar', 23.3732, 90.17595),
+  ]),
+  BdDistrict(26, 'মাগুরা', 'Magura', 23.487337, 89.419956, [
+    BdThana(204, 'মাগুরা সদর', 'Magura Sadar', 23.451883, 89.412427),
+    BdThana(205, 'মহম্মদপুর', 'Mohammadpur', 23.400094, 89.550691),
+    BdThana(202, 'শালিখা', 'Shalikha', 23.347692, 89.359268),
+    BdThana(203, 'শ্রীপুর', 'Sreepur', 23.597662, 89.424122),
+  ]),
+  BdDistrict(46, 'মানিকগঞ্জ', 'Manikganj', 23.8602262, 90.0018293, [
+    BdThana(363, 'দৌলতপুর', 'Daulatpur', 23.956194, 89.798638),
+    BdThana(361, 'ঘিওর', 'Ghior', 23.874414, 89.903882),
+    BdThana(358, 'হরিরামপুর', 'Harirampur', 23.720667, 89.945878),
+    BdThana(360, 'মানিকগঞ্জ সদর', 'Manikganj Sadar', 23.836655, 90.029953),
+    BdThana(359, 'সাটুরিয়া', 'Saturia', 23.958479, 90.001042),
+    BdThana(362, 'শিবালয়', 'Shibalay', 23.838374, 89.810829),
+    BdThana(364, 'সিংগাইর', 'Singair', 23.783363, 90.154041),
+  ]),
+  BdDistrict(22, 'মেহেরপুর', 'Meherpur', 23.762213, 88.631821, [
+    BdThana(188, 'গাংনী', 'Gangni', 23.857424, 88.770696),
+    BdThana(187, 'মেহেরপুর সদর', 'Meherpur Sadar', 23.765279, 88.661406),
+    BdThana(186, 'মুজিবনগর', 'Mujibnagar', 23.668042, 88.620669),
+  ]),
+  BdDistrict(37, 'মৌলভীবাজার', 'Moulvibazar', 24.482934, 91.777417, [
+    BdThana(285, 'বড়লেখা', 'Baralekha', 24.708546, 92.176352),
+    BdThana(291, 'জুড়ী', 'Juri', 24.553922, 92.145176),
+    BdThana(286, 'কমলগঞ্জ', 'Kamalganj', 24.316852, 91.860152),
+    BdThana(287, 'কুলাউড়া', 'Kulaura', 24.489965, 92.015113),
+    BdThana(288, 'মৌলভীবাজার সদর', 'Moulvibazar Sadar', 24.499397, 91.713168),
+    BdThana(289, 'রাজনগর', 'Rajnagar', 24.565227, 91.863523),
+    BdThana(290, 'শ্রীমঙ্গল', 'Sreemangal', 24.302205, 91.699017),
+  ]),
+  BdDistrict(48, 'মুন্সিগঞ্জ', 'Munshiganj', 23.5435742, 90.5354327, [
+    BdThana(374, 'গজারিয়া', 'Gazaria', 23.547226, 90.629019),
+    BdThana(373, 'লৌহজং', 'Louhajang', 23.46916, 90.343532),
+    BdThana(370, 'মুন্সিগঞ্জ সদর', 'Munshiganj Sadar', 23.487467, 90.526072),
+    BdThana(372, 'সিরাজদিখান', 'Sirajdikhan', 23.597645, 90.358025),
+    BdThana(371, 'শ্রীনগর', 'Sreenagar', 23.546373, 90.263582),
+    BdThana(375, 'টংগীবাড়ি', 'Tongibari', 23.474791, 90.452755),
+  ]),
+  BdDistrict(62, 'ময়মনসিংহ', 'Mymensingh', 24.746567, 90.4072093, [
+    BdThana(464, 'ভালুকা', 'Bhaluka', 24.381617, 90.353902),
+    BdThana(467, 'ধোবাউড়া', 'Dhobaura', 25.101224, 90.52558),
+    BdThana(462, 'ফুলবাড়ীয়া', 'Fulbaria', 24.586845, 90.256158),
+    BdThana(468, 'ফুলপুর', 'Fulpur', 24.952939, 90.352944),
+    BdThana(471, 'গফরগাঁও', 'Gafargaon', 24.393656, 90.549927),
+    BdThana(470, 'গৌরীপুর', 'Gouripur', 24.756539, 90.586149),
+    BdThana(469, 'হালুয়াঘাট', 'Haluaghat', 25.084136, 90.352083),
+    BdThana(472, 'ঈশ্বরগঞ্জ', 'Ishwarganj', 24.644754, 90.599509),
+    BdThana(465, 'মুক্তাগাছা', 'Muktagachha', 24.744266, 90.205544),
+    BdThana(466, 'ময়মনসিংহ সদর', 'Mymensingh Sadar', 24.846137, 90.264154),
+    BdThana(473, 'নান্দাইল', 'Nandail', 24.549474, 90.676778),
+    BdThana(474, 'তারাকান্দা', 'Tarakanda', 24.864131, 90.463397),
+    BdThana(463, 'ত্রিশাল', 'Trishal', 24.563704, 90.410441),
+  ]),
+  BdDistrict(19, 'নওগাঁ', 'Naogaon', 24.83256191, 88.92485205, [
+    BdThana(166, 'আত্রাই', 'Atrai', 24.624783, 88.989075),
+    BdThana(161, 'বদলগাছী', 'Badalgachhi', 24.967452, 88.942538),
+    BdThana(163, 'ধামইরহাট', 'Dhamoirhat', 25.130513, 88.824158),
+    BdThana(160, 'মহাদেবপুর', 'Mahadebpur', 24.921842, 88.76366),
+    BdThana(165, 'মান্দা', 'Manda', 24.746305, 88.711987),
+    BdThana(168, 'নওগাঁ সদর', 'Naogaon Sadar', 24.812014, 88.898034),
+    BdThana(164, 'নিয়ামতপুর', 'Niamatpur', 24.830455, 88.55021),
+    BdThana(162, 'পত্নিতলা', 'Patnitala', 25.077533, 88.714593),
+    BdThana(169, 'পোরশা', 'Porsha', 24.994976, 88.517366),
+    BdThana(167, 'রাণীনগর', 'Raninagar', 24.711726, 89.020149),
+    BdThana(170, 'সাপাহার', 'Sapahar', 25.119359, 88.530716),
+  ]),
+  BdDistrict(23, 'নড়াইল', 'Narail', 23.172534, 89.512672, [
+    BdThana(191, 'কালিয়া', 'Kalia', 23.029248, 89.641631),
+    BdThana(190, 'লোহাগড়া', 'Lohagara', 23.204249, 89.62418),
+    BdThana(189, 'নড়াইল সদর', 'Narail Sadar', 23.154939, 89.495096),
+  ]),
+  BdDistrict(43, 'নারায়ণগঞ্জ', 'Narayanganj', 23.63366, 90.496482, [
+    BdThana(328, 'আড়াইহাজার', 'Araihazar', 23.764323, 90.669362),
+    BdThana(329, 'বন্দর', 'Bandar', 23.640942, 90.545506),
+    BdThana(330, 'নারায়নগঞ্জ সদর', 'Narayanganj Sadar', 23.612703, 90.469672),
+    BdThana(331, 'রূপগঞ্জ', 'Rupganj', 23.812425, 90.540029),
+    BdThana(332, 'সোনারগাঁ', 'Sonargaon', 23.674654, 90.594301),
+  ]),
+  BdDistrict(40, 'নরসিংদী', 'Narsingdi', 23.932233, 90.71541, [
+    BdThana(311, 'বেলাবো', 'Belabo', 24.101457, 90.848732),
+    BdThana(312, 'মনোহরদী', 'Manohardi', 24.1608, 90.730763),
+    BdThana(313, 'নরসিংদী সদর', 'Narsingdi Sadar', 23.869119, 90.708023),
+    BdThana(314, 'পলাশ', 'Palash', 23.95637, 90.649908),
+    BdThana(315, 'রায়পুরা', 'Raipura', 23.961946, 90.872091),
+    BdThana(316, 'শিবপুর', 'Shibpur', 24.027648, 90.747013),
+  ]),
+  BdDistrict(16, 'নাটোর', 'Natore', 24.420556, 89.000282, [
+    BdThana(146, 'বাগাতিপাড়া', 'Bagatipara', 24.31325, 88.947902),
+    BdThana(145, 'বড়াইগ্রাম', 'Baraigram', 24.273237, 89.149973),
+    BdThana(148, 'গুরুদাসপুর', 'Gurudaspur', 24.373727, 89.205388),
+    BdThana(147, 'লালপুর', 'Lalpur', 24.199787, 88.985719),
+    BdThana(149, 'নলডাঙ্গা', 'Naldanga', 24.506002, 88.975608),
+    BdThana(143, 'নাটোর সদর', 'Natore Sadar', 24.397098, 88.989964),
+    BdThana(144, 'সিংড়া', 'Singra', 24.524408, 89.184307),
+  ]),
+  BdDistrict(64, 'নেত্রকোণা', 'Netrakona', 24.870955, 90.727887, [
+    BdThana(485, 'আটপাড়া', 'Atpara', 24.793959, 90.877069),
+    BdThana(482, 'বারহাট্টা', 'Barhatta', 24.922341, 90.885064),
+    BdThana(483, 'দুর্গাপুর', 'Durgapur', 25.08907, 90.683343),
+    BdThana(488, 'কলমাকান্দা', 'Kalmakanda', 25.07759, 90.857612),
+    BdThana(484, 'কেন্দুয়া', 'Kendua', 24.678043, 90.802169),
+    BdThana(487, 'খালিয়াজুরী', 'Khaliajuri', 24.704978, 91.121817),
+    BdThana(486, 'মদন', 'Madan', 24.678291, 90.966987),
+    BdThana(489, 'মোহনগঞ্জ', 'Mohanganj', 24.827911, 91.023361),
+    BdThana(491, 'নেত্রকোণা সদর', 'Netrakona Sadar', 24.887187, 90.738112),
+    BdThana(490, 'পূর্বধলা', 'Purbadhala', 24.93402, 90.602942),
+  ]),
+  BdDistrict(56, 'নীলফামারী', 'Nilphamari', 25.931794, 88.856006, [
+    BdThana(424, 'ডিমলা', 'Dimla', 26.17311, 88.973856),
+    BdThana(423, 'ডোমার', 'Domar', 26.159586, 88.825431),
+    BdThana(425, 'জলঢাকা', 'Jaldhaka', 26.031192, 88.993622),
+    BdThana(426, 'কিশোরগঞ্জ', 'Kishoreganj', 25.897999, 89.033141),
+    BdThana(427, 'নীলফামারী সদর', 'Nilphamari Sadar', 25.942046, 88.854741),
+    BdThana(422, 'সৈয়দপুর', 'Saidpur', 25.803671, 88.920505),
+  ]),
+  BdDistrict(5, 'নোয়াখালী', 'Noakhali', 22.869563, 91.099398, [
+    BdThana(45, 'বেগমগঞ্জ', 'Begumganj', 22.93091, 91.094259),
+    BdThana(50, 'চাটখিল', 'Chatkhil', 23.053334, 90.963723),
+    BdThana(44, 'কোম্পানীগঞ্জ', 'Companiganj', 22.75866, 91.300759),
+    BdThana(46, 'হাতিয়া', 'Hatiya', 22.348162, 91.091405),
+    BdThana(48, 'কবিরহাট', 'Kabirhat', 22.810876, 91.199332),
+    BdThana(43, 'নোয়াখালী সদর', 'Noakhali Sadar', 22.808327, 91.048709),
+    BdThana(49, 'সেনবাগ', 'Senbag', 22.990639, 91.212674),
+    BdThana(51, 'সোনাইমুড়ী', 'Sonaimuri', 23.026294, 91.077832),
+    BdThana(47, 'সুবর্ণচর', 'Subarnachar', 22.619235, 91.156402),
+  ]),
+  BdDistrict(13, 'পাবনা', 'Pabna', 23.998524, 89.233645, [
+    BdThana(118, 'আটঘরিয়া', 'Atgharia', 24.107416, 89.282746),
+    BdThana(117, 'বেড়া', 'Bera', 23.942519, 89.657185),
+    BdThana(115, 'ভাঙ্গুড়া', 'Bhangura', 24.238927, 89.396387),
+    BdThana(119, 'চাটমোহর', 'Chatmohar', 24.224102, 89.303219),
+    BdThana(121, 'ফরিদপুর', 'Faridpur', 24.15813, 89.449478),
+    BdThana(114, 'ঈশ্বরদী', 'Ishwardi', 24.080171, 89.094338),
+    BdThana(116, 'পাবনা সদর', 'Pabna Sadar', 23.994894, 89.281122),
+    BdThana(120, 'সাঁথিয়া', 'Santhia', 24.043428, 89.5159),
+    BdThana(113, 'সুজানগর', 'Sujanagar', 23.89783, 89.514014),
+  ]),
+  BdDistrict(53, 'পঞ্চগড়', 'Panchagarh', 26.3411, 88.5541606, [
+    BdThana(402, 'আটোয়ারী', 'Atowari', 26.250817, 88.424599),
+    BdThana(401, 'বোদা', 'Boda', 26.235026, 88.618819),
+    BdThana(400, 'দেবীগঞ্জ', 'Debiganj', 26.126952, 88.717373),
+    BdThana(399, 'পঞ্চগড় সদর', 'Panchagarh Sadar', 26.36478, 88.591095),
+    BdThana(403, 'তেতুলিয়া', 'Tentulia', 26.512511, 88.430577),
+  ]),
+  BdDistrict(31, 'পটুয়াখালী', 'Patuakhali', 22.3596316, 90.3298712, [
+    BdThana(234, 'বাউফল', 'Bauphal', 22.437347, 90.546485),
+    BdThana(237, 'দশমিনা', 'Dashmina', 22.250761, 90.554286),
+    BdThana(236, 'দুমকি', 'Dumki', 22.448255, 90.37305),
+    BdThana(240, 'গলাচিপা', 'Galachipa', 22.147805, 90.460518),
+    BdThana(238, 'কলাপাড়া', 'Kalapara', 21.933709, 90.221687),
+    BdThana(239, 'মির্জাগঞ্জ', 'Mirzaganj', 22.355509, 90.217406),
+    BdThana(235, 'পটুয়াখালী সদর', 'Patuakhali Sadar', 22.334533, 90.329315),
+    BdThana(241, 'রাঙ্গাবালী', 'Rangabali', 21.93162, 90.430461),
+  ]),
+  BdDistrict(32, 'পিরোজপুর', 'Pirojpur', 22.5781398, 89.9983909, [
+    BdThana(246, 'ভান্ডারিয়া', 'Bhandaria', 22.451824, 90.019748),
+    BdThana(245, 'ইন্দুরকানী', 'Indurkani', 22.46621, 89.965249),
+    BdThana(244, 'কাউখালী', 'Kawkhali', 22.606251, 90.05726),
+    BdThana(247, 'মঠবাড়ীয়া', 'Mathbaria', 22.282909, 89.94928),
+    BdThana(243, 'নাজিরপুর', 'Nazirpur', 22.769937, 89.974825),
+    BdThana(248, 'নেছারাবাদ', 'Nesarabad (Swarupkathi)', 22.721425, 90.085644),
+    BdThana(242, 'পিরোজপুর সদর', 'Pirojpur Sadar', 22.609202, 89.979347),
+  ]),
+  BdDistrict(49, 'রাজবাড়ী', 'Rajbari', 23.7574305, 89.6444665, [
+    BdThana(379, 'বালিয়াকান্দি', 'Baliakandi', 23.650638, 89.551702),
+    BdThana(377, 'গোয়ালন্দ', 'Goalanda', 23.755756, 89.765185),
+    BdThana(380, 'কালুখালী', 'Kalukhali', 23.741885, 89.475278),
+    BdThana(378, 'পাংশা', 'Pangsha', 23.788992, 89.387776),
+    BdThana(376, 'রাজবাড়ী সদর', 'Rajbari Sadar', 23.717184, 89.656064),
+  ]),
+  BdDistrict(15, 'রাজশাহী', 'Rajshahi', 24.37230298, 88.56307623, [
+    BdThana(139, 'বাঘা', 'Bagha', 24.205945, 88.833999),
+    BdThana(142, 'বাগমারা', 'Bagmara', 24.593641, 88.809231),
+    BdThana(137, 'চারঘাট', 'Charghat', 24.301192, 88.775107),
+    BdThana(135, 'দুর্গাপুর', 'Durgapur', 24.468277, 88.760895),
+    BdThana(140, 'গোদাগাড়ী', 'Godagari', 24.483149, 88.414924),
+    BdThana(136, 'মোহনপুর', 'Mohanpur', 24.554751, 88.640786),
+    BdThana(134, 'পবা', 'Paba', 24.338134, 88.590744),
+    BdThana(138, 'পুঠিয়া', 'Puthia', 24.411487, 88.827357),
+    BdThana(141, 'তানোর', 'Tanore', 24.619859, 88.530907),
+  ]),
+  BdDistrict(4, 'রাঙ্গামাটি', 'Rangamati', 22.65561018, 92.17541121, [
+    BdThana(36, 'বাঘাইছড়ি', 'Baghaichhari', 23.382807, 92.237143),
+    BdThana(37, 'বরকল', 'Barkal', 22.830959, 92.346133),
+    BdThana(40, 'বিলাইছড়ি', 'Belaichhari', 22.257413, 92.48314),
+    BdThana(41, 'জুরাছড়ি', 'Jurachhari', 22.559309, 92.455496),
+    BdThana(34, 'কাপ্তাই', 'Kaptai', 22.462367, 92.201663),
+    BdThana(35, 'কাউখালী', 'Kawkhali', 22.623489, 92.012271),
+    BdThana(38, 'লংগদু', 'Langadu', 22.97009, 92.216655),
+    BdThana(42, 'নানিয়ারচর', 'Naniarchar', 22.833655, 92.072635),
+    BdThana(39, 'রাজস্থলী', 'Rajasthali', 22.371584, 92.244579),
+    BdThana(33, 'রাঙ্গামাটি সদর', 'Rangamati Sadar', 22.645122, 92.201364),
+  ]),
+  BdDistrict(59, 'রংপুর', 'Rangpur', 25.7558096, 89.244462, [
+    BdThana(443, 'বদরগঞ্জ', 'Badarganj', 25.667769, 89.054924),
+    BdThana(441, 'গংগাচড়া', 'Gangachara', 25.880151, 89.20096),
+    BdThana(446, 'কাউনিয়া', 'Kaunia', 25.766381, 89.393716),
+    BdThana(444, 'মিঠাপুকুর', 'Mithapukur', 25.57212, 89.260919),
+    BdThana(447, 'পীরগাছা', 'Pirgachha', 25.665022, 89.422271),
+    BdThana(445, 'পীরগঞ্জ', 'Pirganj', 25.425799, 89.274702),
+    BdThana(440, 'রংপুর সদর', 'Rangpur Sadar', 25.75122, 89.150608),
+    BdThana(442, 'তারাগঞ্জ', 'Taraganj', 25.783366, 89.033312),
+  ]),
+  BdDistrict(21, 'সাতক্ষীরা', 'Satkhira', 22.7180905, 89.0687033, [
+    BdThana(179, 'আশাশুনি', 'Ashashuni', 22.519247, 89.187432),
+    BdThana(180, 'দেবহাটা', 'Debhata', 22.596522, 89.013463),
+    BdThana(181, 'কলারোয়া', 'Kalaroa', 22.88034, 89.030191),
+    BdThana(185, 'কালিগঞ্জ', 'Kaliganj', 22.447436, 89.062381),
+    BdThana(182, 'সাতক্ষীরা সদর', 'Satkhira Sadar', 22.72029, 89.038269),
+    BdThana(183, 'শ্যামনগর', 'Shyamnagar', 22.012177, 89.180602),
+    BdThana(184, 'তালা', 'Tala', 22.739896, 89.210591),
+  ]),
+  BdDistrict(42, 'শরীয়তপুর', 'Shariatpur', 23.2060195, 90.3477725, [
+    BdThana(326, 'ভেদরগঞ্জ', 'Bhedarganj', 23.247739, 90.513567),
+    BdThana(327, 'ডামুড্যা', 'Damudya', 23.1399, 90.422641),
+    BdThana(325, 'গোসাইরহাট', 'Gosairhat', 23.081678, 90.456948),
+    BdThana(323, 'নড়িয়া', 'Naria', 23.305756, 90.427662),
+    BdThana(322, 'শরিয়তপুর সদর', 'Shariatpur Sadar', 23.218842, 90.316701),
+    BdThana(324, 'জাজিরা', 'Zajira', 23.365584, 90.323687),
+  ]),
+  BdDistrict(61, 'শেরপুর', 'Sherpur', 25.0204933, 90.0152966, [
+    BdThana(461, 'ঝিনাইগাতী', 'Jhenaigati', 25.182411, 90.054143),
+    BdThana(460, 'নকলা', 'Nakla', 24.957981, 90.184785),
+    BdThana(458, 'নালিতাবাড়ী', 'Nalitabari', 25.117299, 90.1844),
+    BdThana(457, 'শেরপুর সদর', 'Sherpur Sadar', 24.99084, 90.021635),
+    BdThana(459, 'শ্রীবরদী', 'Sreebardi', 25.164849, 89.957134),
+  ]),
+  BdDistrict(12, 'সিরাজগঞ্জ', 'Sirajganj', 24.4533978, 89.7006815, [
+    BdThana(104, 'বেলকুচি', 'Belkuchi', 24.29793, 89.701479),
+    BdThana(105, 'চৌহালি', 'Chouhali', 24.139446, 89.757439),
+    BdThana(106, 'কামারখন্দ', 'Kamarkhanda', 24.377508, 89.64226),
+    BdThana(107, 'কাজীপুর', 'Kazipur', 24.67159, 89.688907),
+    BdThana(108, 'রায়গঞ্জ', 'Rayganj', 24.492211, 89.515264),
+    BdThana(109, 'শাহজাদপুর', 'Shahjadpur', 24.162972, 89.630721),
+    BdThana(110, 'সিরাজগঞ্জ সদর', 'Sirajganj Sadar', 24.49427, 89.68961),
+    BdThana(111, 'তাড়াশ', 'Tarash', 24.445375, 89.357803),
+    BdThana(112, 'উল্লাপাড়া', 'Ullapara', 24.327849, 89.518233),
+  ]),
+  BdDistrict(39, 'সুনামগঞ্জ', 'Sunamganj', 25.0658042, 91.3950115, [
+    BdThana(302, 'বিশ্বম্ভরপুর', 'Bishwambharpur', 25.108884, 91.315238),
+    BdThana(303, 'ছাতক', 'Chhatak', 24.948922, 91.614542),
+    BdThana(310, 'দিরাই', 'Derai', 24.787423, 91.336081),
+    BdThana(307, 'ধর্মপাশা', 'Dharmapasha', 24.944252, 91.0638),
+    BdThana(305, 'দোয়ারাবাজার', 'Dowarabazar', 25.071647, 91.561195),
+    BdThana(304, 'জগন্নাথপুর', 'Jagannathpur', 24.750168, 91.556723),
+    BdThana(308, 'জামালগঞ্জ', 'Jamalganj', 24.955894, 91.203257),
+    BdThana(493, 'মধ্যনগর', 'Madhyanagar', 25.090202, 91.013266),
+    BdThana(309, 'শাল্লা', 'Shalla', 24.687471, 91.258863),
+    BdThana(301, 'শান্তিগঞ্জ', 'Shantiganj', 24.91238, 91.407776),
+    BdThana(300, 'সুনামগঞ্জ সদর', 'Sunamganj Sadar', 25.053876, 91.399982),
+    BdThana(306, 'তাহিরপুর', 'Tahirpur', 25.129014, 91.163696),
+  ]),
+  BdDistrict(36, 'সিলেট', 'Sylhet', 24.8897956, 91.8697894, [
+    BdThana(272, 'বালাগঞ্জ', 'Balaganj', 24.688651, 91.829921),
+    BdThana(273, 'বিয়ানীবাজার', 'Beanibazar', 24.849348, 92.159571),
+    BdThana(274, 'বিশ্বনাথ', 'Bishwanath', 24.834708, 91.728141),
+    BdThana(275, 'কোম্পানীগঞ্জ', 'Companiganj', 25.079918, 91.773099),
+    BdThana(283, 'দক্ষিণ সুরমা', 'Dakkhin Surma', 24.81712, 91.877129),
+    BdThana(276, 'ফেঞ্চুগঞ্জ', 'Fenchuganj', 24.693582, 91.96304),
+    BdThana(277, 'গোলাপগঞ্জ', 'Golapganj', 24.810475, 92.018385),
+    BdThana(278, 'গোয়াইনঘাট', 'Gowainghat', 25.081455, 91.958958),
+    BdThana(279, 'জৈন্তাপুর', 'Jaintapur', 25.057995, 92.104514),
+    BdThana(280, 'কানাইঘাট', 'Kanaighat', 24.993222, 92.219115),
+    BdThana(284, 'ওসমানী নগর', 'Osmaninagar', 24.703362, 91.731946),
+    BdThana(281, 'সিলেট সদর', 'Sylhet Sadar', 24.94434, 91.845862),
+    BdThana(282, 'জকিগঞ্জ', 'Zakiganj', 24.925317, 92.36786),
+  ]),
+  BdDistrict(44, 'টাঙ্গাইল', 'Tangail', 24.264145, 89.918029, [
+    BdThana(333, 'বাসাইল', 'Basail', 24.23384, 90.040242),
+    BdThana(334, 'ভুয়াপুর', 'Bhuanpur', 24.477201, 89.815889),
+    BdThana(335, 'দেলদুয়ার', 'Delduar', 24.147509, 89.938957),
+    BdThana(344, 'ধনবাড়ী', 'Dhanbari', 24.687534, 89.933502),
+    BdThana(336, 'ঘাটাইল', 'Ghatail', 24.4737, 90.053046),
+    BdThana(337, 'গোপালপুর', 'Gopalpur', 24.572416, 89.901816),
+    BdThana(343, 'কালিহাতী', 'Kalihati', 24.359688, 89.946736),
+    BdThana(338, 'মধুপুর', 'Madhupur', 24.650129, 90.062281),
+    BdThana(339, 'মির্জাপুর', 'Mirzapur', 24.118059, 90.107201),
+    BdThana(340, 'নাগরপুর', 'Nagarpur', 24.050627, 89.875471),
+    BdThana(341, 'সখিপুর', 'Sakhipur', 24.306262, 90.174861),
+    BdThana(342, 'টাঙ্গাইল সদর', 'Tangail Sadar', 24.259623, 89.867051),
+  ]),
+  BdDistrict(58, 'ঠাকুরগাঁও', 'Thakurgaon', 26.0336945, 88.4616834, [
+    BdThana(439, 'বালিয়াডাঙ্গী', 'Baliadangi', 26.108197, 88.263477),
+    BdThana(438, 'হরিপুর', 'Haripur', 25.878819, 88.154522),
+    BdThana(436, 'পীরগঞ্জ', 'Pirganj', 25.842453, 88.367902),
+    BdThana(437, 'রাণীশংকৈল', 'Ranishankail', 25.940768, 88.245873),
+    BdThana(435, 'ঠাকুরগাঁও সদর', 'Thakurgaon Sadar', 26.071732, 88.463754),
+  ]),
+];
+
+BdDistrict bdDistrictById(int id) =>
+    bdDistricts.firstWhere((d) => d.id == id, orElse: () => bdDistricts.first);
+
+/// Finds the thana with [thanaId] inside [district]; null means the
+/// district centre (sadar town) itself is selected.
+BdThana? bdThanaById(BdDistrict district, int thanaId) {
+  for (final t in district.thanas) {
+    if (t.id == thanaId) return t;
+  }
+  return null;
+}
+
+/// Approximate Bangladesh border polygon (lng, lat), clockwise from the
+/// north-west. Used only to reject GPS points clearly outside Bangladesh;
+/// near-border points may be approximate, which is fine for prayer times.
+const List<(double, double)> _bdBorder = [
+  (88.07, 25.9),
+  (88.2, 25.2),
+  (88.13, 24.7),
+  (88.25, 24.0),
+  (88.6, 23.6),
+  (88.85, 22.9),
+  (88.9, 22.3),
+  (89.05, 21.7),
+  (90.0, 21.55),
+  (90.55, 21.75),
+  (91.2, 21.95),
+  (91.7, 21.5),
+  (92.05, 20.9),
+  (92.4, 20.75),
+  (92.6, 21.6),
+  (92.55, 22.3),
+  (92.5, 22.9),
+  (92.3, 23.45),
+  (91.8, 23.5),
+  (91.35, 23.85),
+  (91.45, 24.05),
+  (92.4, 24.55),
+  (92.4, 24.95),
+  (92.0, 25.15),
+  (91.0, 25.2),
+  (90.7, 25.2),
+  (90.0, 25.9),
+  (89.8, 26.2),
+  (89.0, 26.35),
+  (88.45, 26.63),
+  (88.07, 26.35),
+];
+
+bool isInBangladesh(double lat, double lng) {
+  var inside = false;
+  var j = _bdBorder.length - 1;
+  for (var i = 0; i < _bdBorder.length; i++) {
+    final (xi, yi) = _bdBorder[i];
+    final (xj, yj) = _bdBorder[j];
+    if ((yi > lat) != (yj > lat) &&
+        lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+    j = i;
+  }
+  return inside;
+}
+
+/// Nearest thana/upazila to a GPS point, for labelling GPS location.
+(BdDistrict, BdThana) nearestBdThana(double lat, double lng) {
+  BdDistrict? bestDistrict;
+  BdThana? bestThana;
+  var best = double.infinity;
+  for (final d in bdDistricts) {
+    for (final t in d.thanas) {
+      final dLat = t.lat - lat;
+      final dLng = t.lng - lng;
+      final dist = dLat * dLat + dLng * dLng;
+      if (dist < best) {
+        best = dist;
+        bestDistrict = d;
+        bestThana = t;
+      }
+    }
+  }
+  return (bestDistrict!, bestThana!);
+}

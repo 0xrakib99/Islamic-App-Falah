@@ -157,7 +157,8 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(HomeView), findsOneWidget);
 
-    // AppBar gear -> Settings, change city to Chattogram, back home.
+    // AppBar gear -> Settings, change district to Chattogram via the
+    // Bangladesh district/thana picker, back home.
     await tester.tap(
       find.descendant(
         of: find.byType(AppBar),
@@ -166,9 +167,19 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.scrollUntilVisible(find.text('চট্টগ্রাম'), 200);
-    await tester.tap(find.text('চট্টগ্রাম'));
-    await tester.pump();
+    await tester.scrollUntilVisible(find.text('জেলা ও থানা বেছে নিন'), 200);
+    await tester.tap(find.text('জেলা ও থানা বেছে নিন'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    // Search the district, open it, pick district centre (Sadar).
+    await tester.enterText(find.byType(TextField), 'চট্টগ্রাম');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'চট্টগ্রাম').first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('চট্টগ্রাম সদর'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
     expect(tester.takeException(), isNull);
     await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();

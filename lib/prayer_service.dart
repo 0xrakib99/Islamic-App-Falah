@@ -2,27 +2,6 @@ import 'package:adhan/adhan.dart';
 
 enum Waqt { fajr, sunrise, dhuhr, asr, maghrib, isha }
 
-class City {
-  final String nameBn;
-  final String nameEn;
-  final double lat;
-  final double lng;
-  const City(this.nameBn, this.nameEn, this.lat, this.lng);
-}
-
-const List<City> bdCities = [
-  City('ঢাকা', 'Dhaka', 23.8103, 90.4125),
-  City('চট্টগ্রাম', 'Chattogram', 22.3569, 91.7832),
-  City('খুলনা', 'Khulna', 22.8456, 89.5403),
-  City('রাজশাহী', 'Rajshahi', 24.3745, 88.6042),
-  City('সিলেট', 'Sylhet', 24.9045, 91.8699),
-  City('বরিশাল', 'Barishal', 22.7010, 90.3535),
-  City('রংপুর', 'Rangpur', 25.7439, 89.2752),
-  City('ময়মনসিংহ', 'Mymensingh', 24.7471, 90.4203),
-  City('কুমিল্লা', 'Cumilla', 23.4607, 91.1809),
-  City('নারায়ণগঞ্জ', 'Narayanganj', 23.6238, 90.5000),
-];
-
 class MethodOption {
   final String id;
   final String nameBn;
