@@ -105,6 +105,123 @@ class FridayView extends StatelessWidget {
 
 // ---------------- Phase 5: Quran ----------------
 
+const surahNamesBn = <String>[
+  'আল-ফাতিহা',
+  'আল-বাকারা',
+  'আলে-ইমরান',
+  'আন-নিসা',
+  'আল-মায়িদা',
+  'আল-আনআম',
+  'আল-আরাফ',
+  'আল-আনফাল',
+  'আত-তাওবা',
+  'ইউনুস',
+  'হুদ',
+  'ইউসুফ',
+  'আর-রাদ',
+  'ইব্রাহিম',
+  'আল-হিজর',
+  'আন-নাহল',
+  'আল-ইসরা',
+  'আল-কাহফ',
+  'মারইয়াম',
+  'ত্বা-হা',
+  'আল-আম্বিয়া',
+  'আল-হাজ্জ',
+  'আল-মুমিনুন',
+  'আন-নূর',
+  'আল-ফুরকান',
+  'আশ-শুআরা',
+  'আন-নামল',
+  'আল-কাসাস',
+  'আল-আনকাবুত',
+  'আর-রূম',
+  'লুকমান',
+  'আস-সাজদা',
+  'আল-আহযাব',
+  'সাবা',
+  'ফাতির',
+  'ইয়াসীন',
+  'আস-সাফফাত',
+  'সোয়াদ',
+  'আয-যুমার',
+  'গাফির',
+  'ফুসসিলাত',
+  'আশ-শূরা',
+  'আয-যুখরুফ',
+  'আদ-দুখান',
+  'আল-জাসিয়া',
+  'আল-আহকাফ',
+  'মুহাম্মাদ',
+  'আল-ফাতহ',
+  'আল-হুজুরাত',
+  'ক্বাফ',
+  'আয-যারিয়াত',
+  'আত-তূর',
+  'আন-নাজম',
+  'আল-কামার',
+  'আর-রাহমান',
+  'আল-ওয়াকিয়া',
+  'আল-হাদীদ',
+  'আল-মুজাদালা',
+  'আল-হাশর',
+  'আল-মুমতাহিনা',
+  'আস-সাফ',
+  'আল-জুমুআ',
+  'আল-মুনাফিকুন',
+  'আত-তাগাবুন',
+  'আত-তালাক',
+  'আত-তাহরীম',
+  'আল-মুলক',
+  'আল-কলম',
+  'আল-হাক্কাহ',
+  'আল-মাআরিজ',
+  'নূহ',
+  'আল-জিন',
+  'আল-মুজ্জাম্মিল',
+  'আল-মুদ্দাসসির',
+  'আল-কিয়ামা',
+  'আল-ইনসান',
+  'আল-মুরসালাত',
+  'আন-নাবা',
+  'আন-নাযিআত',
+  'আবাসা',
+  'আত-তাকভীর',
+  'আল-ইনফিতার',
+  'আল-মুতাফফিফীন',
+  'আল-ইনশিকাক',
+  'আল-বুরুজ',
+  'আত-তারিক',
+  'আল-আলা',
+  'আল-গাশিয়া',
+  'আল-ফাজর',
+  'আল-বালাদ',
+  'আশ-শামস',
+  'আল-লাইল',
+  'আদ-দুহা',
+  'আশ-শারহ',
+  'আত-তীন',
+  'আল-আলাক',
+  'আল-কদর',
+  'আল-বাইয়্যিনা',
+  'আয-যিলযাল',
+  'আল-আদিয়াত',
+  'আল-কারিয়া',
+  'আত-তাকাসুর',
+  'আল-আসর',
+  'আল-হুমাযা',
+  'আল-ফীল',
+  'কুরাইশ',
+  'আল-মাউন',
+  'আল-কাউসার',
+  'আল-কাফিরুন',
+  'আন-নাসর',
+  'আল-মাসাদ',
+  'আল-ইখলাস',
+  'আল-ফালাক',
+  'আন-নাস',
+];
+
 class Surah {
   final int number;
   final String nameAr;
@@ -121,6 +238,11 @@ class Surah {
     this.revelation,
     this.ayahs,
   );
+
+  /// Bangla name, e.g. আল-ফাতিহা (shown as সূরা আল-ফাতিহা).
+  String get nameBn => number >= 1 && number <= surahNamesBn.length
+      ? surahNamesBn[number - 1]
+      : nameEn;
 }
 
 class QuranData {
@@ -205,11 +327,16 @@ class _QuranViewState extends State<QuranView> {
           }
           final surahs = snap.data!;
           final q = query.trim().toLowerCase();
+          String norm(String v) =>
+              v.toLowerCase().replaceAll(RegExp(r"[-'\s]"), '');
           final filtered = surahs
               .where(
                 (s) =>
                     q.isEmpty ||
                     s.nameEn.toLowerCase().contains(q) ||
+                    norm(s.nameEn).contains(norm(q)) ||
+                    s.nameBn.contains(query.trim()) ||
+                    norm(s.nameBn).contains(norm(query.trim())) ||
                     s.number.toString() == q ||
                     s.nameAr.contains(query.trim()),
               )
@@ -234,19 +361,11 @@ class _QuranViewState extends State<QuranView> {
                 ListTile(
                   leading: const Icon(Icons.bookmark, color: gold),
                   title: Text(
-                    '${'last_read'.tr}: ${last.nameEn} '
+                    '${'last_read'.tr}: সূরা ${last.nameBn} (${last.nameEn}) '
                     '(${bn ? PrayerService.toBanglaDigits('${c.lastSurah.value}:${c.lastAyah.value}') : '${c.lastSurah.value}:${c.lastAyah.value}'})',
                   ),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                   onTap: () => Get.to(() => SurahReader(surah: last)),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.star, color: gold),
-                  title: Text('ayatul_kursi'.tr),
-                  subtitle: const Text('2:255'),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () =>
-                      Get.to(() => SurahReader(surah: surahs[1], ayah: 255)),
                 ),
                 const Divider(height: 1),
                 Expanded(
@@ -264,9 +383,13 @@ class _QuranViewState extends State<QuranView> {
                             style: const TextStyle(color: green),
                           ),
                         ),
-                        title: Text('${s.nameEn} — ${s.meaning}'),
+                        title: Text(
+                          bn
+                              ? 'সূরা ${s.nameBn} (${s.nameEn})'
+                              : '${s.nameEn} (সূরা ${s.nameBn})',
+                        ),
                         subtitle: Text(
-                          '${s.revelation == 'Meccan' ? 'meccan'.tr : 'medinan'.tr} • '
+                          '${s.meaning} • ${s.revelation == 'Meccan' ? 'meccan'.tr : 'medinan'.tr} • '
                           '${bn ? PrayerService.toBanglaDigits('${s.ayahs.length}') : s.ayahs.length} ${'ayahs'.tr}',
                         ),
                         trailing: Text(
@@ -290,7 +413,20 @@ class _QuranViewState extends State<QuranView> {
 class SurahReader extends StatefulWidget {
   final Surah surah;
   final int? ayah;
-  const SurahReader({super.key, required this.surah, this.ayah});
+
+  /// When set with [ayah], only ayahs ayah..endAyah are shown
+  /// (Important Amal selections such as Ayatul Kursi 2:255).
+  final int? endAyah;
+
+  /// Optional AppBar title override (e.g. আয়াতুল কুরসী).
+  final String? title;
+  const SurahReader({
+    super.key,
+    required this.surah,
+    this.ayah,
+    this.endAyah,
+    this.title,
+  });
   @override
   State<SurahReader> createState() => _SurahReaderState();
 }
@@ -308,7 +444,7 @@ class _SurahReaderState extends State<SurahReader> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (widget.ayah != null && _scroll.hasClients) {
+      if (widget.ayah != null && widget.endAyah == null && _scroll.hasClients) {
         _scroll.jumpTo(
           ((widget.ayah! - 1) * 190.0).clamp(
             0,
@@ -325,7 +461,10 @@ class _SurahReaderState extends State<SurahReader> {
     final s = widget.surah;
     return Scaffold(
       appBar: AppBar(
-        title: Text('${s.number}. ${s.nameEn}'),
+        title: Text(
+          widget.title ?? '${s.number}. সূরা ${s.nameBn} (${s.nameEn})',
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.text_fields),
@@ -341,10 +480,15 @@ class _SurahReaderState extends State<SurahReader> {
         final showBnPron = c.showBnPronunciation.value;
         final showEnTranslit = c.showEnTransliteration.value;
         final showTransl = c.showTranslation.value;
+        final start = (widget.ayah ?? 1).clamp(1, s.ayahs.length);
+        final end = widget.endAyah == null
+            ? s.ayahs.length
+            : widget.endAyah!.clamp(start, s.ayahs.length);
+        final ranged = widget.endAyah != null;
         return ListView.builder(
           controller: _scroll,
           padding: const EdgeInsets.all(16),
-          itemCount: s.ayahs.length + 1,
+          itemCount: (ranged ? end - start + 1 : s.ayahs.length) + 1,
           itemBuilder: (context, i) {
             if (i == 0) {
               return Column(
@@ -352,6 +496,12 @@ class _SurahReaderState extends State<SurahReader> {
                   Text(
                     s.nameAr,
                     style: const TextStyle(fontSize: 30, color: green),
+                  ),
+                  Text(
+                    'সূরা ${s.nameBn} (${s.nameEn})'
+                    '${ranged ? ' • ${s.number}:$start${end == start ? '' : '-$end'}' : ''}',
+                    style: const TextStyle(color: gold),
+                    textAlign: TextAlign.center,
                   ),
                   if (s.number != 9)
                     const Padding(
@@ -366,12 +516,13 @@ class _SurahReaderState extends State<SurahReader> {
                 ],
               );
             }
-            final a = s.ayahs[i - 1];
-            final highlighted = widget.ayah == i;
+            final ayahNo = ranged ? start + i - 1 : i;
+            final a = s.ayahs[ayahNo - 1];
+            final highlighted = widget.ayah == ayahNo;
             return Card(
               color: highlighted ? gold.withValues(alpha: 0.15) : null,
               child: InkWell(
-                onTap: () => c.saveLastRead(s.number, i),
+                onTap: () => c.saveLastRead(s.number, ayahNo),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Column(
@@ -383,7 +534,7 @@ class _SurahReaderState extends State<SurahReader> {
                           radius: 14,
                           backgroundColor: green.withValues(alpha: 0.12),
                           child: Text(
-                            '$i',
+                            '$ayahNo',
                             style: const TextStyle(fontSize: 12, color: green),
                           ),
                         ),
@@ -472,6 +623,211 @@ class _SurahReaderState extends State<SurahReader> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+// ---------------- Important Amal (More) ----------------
+
+class ImportantAmal {
+  final String titleBn;
+  final String titleEn;
+  final String detailBn;
+  final String detailEn;
+  final int surah;
+  final int startAyah;
+  final int? endAyah; // null = whole surah
+  const ImportantAmal(
+    this.titleBn,
+    this.titleEn,
+    this.detailBn,
+    this.detailEn,
+    this.surah,
+    this.startAyah,
+    this.endAyah,
+  );
+  String get ref => endAyah == null
+      ? '$surah'
+      : (endAyah == startAyah
+            ? '$surah:$startAyah'
+            : '$surah:$startAyah-$endAyah');
+}
+
+const importantAmals = <ImportantAmal>[
+  ImportantAmal(
+    'আয়াতুল কুরসী',
+    'Ayatul Kursi',
+    'সকাল-সন্ধ্যা ও ঘুমের আগে পড়ুন',
+    'Morning, evening & before sleep',
+    2,
+    255,
+    255,
+  ),
+  ImportantAmal(
+    'সূরা হাশরের শেষ ৩ আয়াত',
+    'Last 3 ayat of Surah Al-Hashr',
+    'সকাল-সন্ধ্যায় পড়ুন',
+    'Morning & evening',
+    59,
+    22,
+    24,
+  ),
+  ImportantAmal(
+    'সূরা বাকারার শেষ ২ আয়াত',
+    'Last 2 ayat of Surah Al-Baqarah',
+    'রাতে পড়ুন (আমানার রাসূল)',
+    'At night (Aamanar Rasool)',
+    2,
+    285,
+    286,
+  ),
+  ImportantAmal(
+    'সূরা কাহফের প্রথম ১০ আয়াত',
+    'First 10 ayat of Surah Al-Kahf',
+    'দাজ্জালের ফিতনা থেকে হিফাজত',
+    'Protection from Dajjal',
+    18,
+    1,
+    10,
+  ),
+  ImportantAmal(
+    'সূরা কাহফের শেষ ১০ আয়াত',
+    'Last 10 ayat of Surah Al-Kahf',
+    'জুম্মার দিনে সূরা কাহফ পড়ুন',
+    'Read Surah Al-Kahf on Friday',
+    18,
+    101,
+    110,
+  ),
+  ImportantAmal(
+    'সূরা আল-ফাতিহা',
+    'Surah Al-Faatiha',
+    'সূরাতুশ শিফা',
+    'The Opening, the Cure',
+    1,
+    1,
+    null,
+  ),
+  ImportantAmal(
+    'সূরা ইয়াসীন',
+    'Surah Yaseen',
+    'কুরআনের হৃদয়',
+    'Heart of the Quran',
+    36,
+    1,
+    null,
+  ),
+  ImportantAmal(
+    'সূরা আর-রাহমান',
+    'Surah Ar-Rahmaan',
+    'কুরআনের সৌন্দর্য',
+    'The Most Merciful',
+    55,
+    1,
+    null,
+  ),
+  ImportantAmal(
+    'সূরা আল-ওয়াকিয়া',
+    'Surah Al-Waaqia',
+    'রাতে পড়ুন',
+    'Read at night',
+    56,
+    1,
+    null,
+  ),
+  ImportantAmal(
+    'সূরা আল-মুলক',
+    'Surah Al-Mulk',
+    'ঘুমের আগে পড়ুন',
+    'Before sleep',
+    67,
+    1,
+    null,
+  ),
+  ImportantAmal(
+    'সূরা আল-ইখলাস',
+    'Surah Al-Ikhlaas',
+    'তিন কুলের একটি, সকাল-সন্ধ্যা ৩ বার',
+    'One of the 3 Qul, morning & evening',
+    112,
+    1,
+    null,
+  ),
+  ImportantAmal(
+    'সূরা আল-ফালাক',
+    'Surah Al-Falaq',
+    'তিন কুলের একটি, সকাল-সন্ধ্যা ৩ বার',
+    'One of the 3 Qul, morning & evening',
+    113,
+    1,
+    null,
+  ),
+  ImportantAmal(
+    'সূরা আন-নাস',
+    'Surah An-Naas',
+    'তিন কুলের একটি, সকাল-সন্ধ্যা ৩ বার',
+    'One of the 3 Qul, morning & evening',
+    114,
+    1,
+    null,
+  ),
+];
+
+class ImportantAmalView extends StatelessWidget {
+  const ImportantAmalView({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final c = Get.find<AppController>();
+    return Scaffold(
+      appBar: AppBar(
+        title: Obx(() {
+          Get.find<AppController>().bangla.value;
+          return Text('important_amal'.tr);
+        }),
+        actions: const [SettingsActionButton()],
+      ),
+      body: FutureBuilder<List<Surah>>(
+        future: QuranData.load(),
+        builder: (context, snap) {
+          if (snap.hasError) {
+            return Center(child: Text('quran_load_error'.tr));
+          }
+          if (!snap.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final surahs = snap.data!;
+          return Obx(() {
+            final bn = c.bangla.value;
+            return ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: importantAmals.length,
+              itemBuilder: (context, i) {
+                final a = importantAmals[i];
+                final surah = surahs[a.surah - 1];
+                return Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.star, color: gold),
+                    title: Text(bn ? a.titleBn : a.titleEn),
+                    subtitle: Text(
+                      '${bn ? a.detailBn : a.detailEn} • '
+                      '${bn ? PrayerService.toBanglaDigits(a.ref) : a.ref}',
+                    ),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => Get.to(
+                      () => SurahReader(
+                        surah: surah,
+                        ayah: a.startAyah,
+                        endAyah: a.endAyah ?? surah.ayahs.length,
+                        title: bn ? a.titleBn : a.titleEn,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            );
+          });
+        },
       ),
     );
   }
@@ -1204,6 +1560,7 @@ class MoreView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = <(IconData, String, Widget)>[
+      (Icons.star, 'important_amal', const ImportantAmalView()),
       (Icons.mosque, 'friday_amal', const FridayView()),
       (Icons.volunteer_activism, 'dua', const DuaView()),
       (Icons.format_quote, 'hadith', const HadithView()),
@@ -1227,7 +1584,7 @@ class MoreView extends StatelessWidget {
             crossAxisCount: 2,
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
-            childAspectRatio: 1.15,
+            childAspectRatio: 0.95,
           ),
           itemCount: items.length,
           itemBuilder: (context, i) {
@@ -1240,11 +1597,17 @@ class MoreView extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, size: 40, color: green),
+                    Icon(icon, size: 36, color: green),
                     const SizedBox(height: 8),
-                    Text(
-                      key.tr,
-                      style: Theme.of(context).textTheme.titleMedium,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        key.tr,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                     ),
                   ],
                 ),

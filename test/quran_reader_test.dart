@@ -228,4 +228,32 @@ void main() {
     expect(find.text('Qul huwal laahu ahad'), findsOneWidget);
     await cleanup(tester);
   });
+
+  test('surah Bangla names: 114, spot checks', () {
+    expect(surahNamesBn.length, 114);
+    expect(surahs[0].nameBn, 'আল-ফাতিহা');
+    expect(surahs[1].nameBn, 'আল-বাকারা');
+    expect(surahs[17].nameBn, 'আল-কাহফ');
+    expect(surahs[58].nameBn, 'আল-হাশর');
+    expect(surahs[111].nameBn, 'আল-ইখলাস');
+    expect(surahs[113].nameBn, 'আন-নাস');
+    for (final surah in surahs) {
+      expect(surah.nameBn.trim(), isNotEmpty);
+    }
+  });
+
+  test('important amal refs are valid ayahs', () {
+    expect(importantAmals.length, greaterThanOrEqualTo(12));
+    final byRef = {for (final a in importantAmals) a.ref: a};
+    expect(byRef.containsKey('2:255'), isTrue); // Ayatul Kursi
+    expect(byRef.containsKey('59:22-24'), isTrue); // Hashr last 3
+    expect(byRef.containsKey('2:285-286'), isTrue);
+    for (final a in importantAmals) {
+      final surah = surahs[a.surah - 1];
+      expect(a.startAyah, inInclusiveRange(1, surah.ayahs.length));
+      if (a.endAyah != null) {
+        expect(a.endAyah, inInclusiveRange(a.startAyah, surah.ayahs.length));
+      }
+    }
+  });
 }
