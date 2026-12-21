@@ -97,8 +97,9 @@ void main() {
     await cleanup(tester);
   });
 
-  testWidgets('reader opens short surah (Ikhlas) without red error',
-      (tester) async {
+  testWidgets('reader opens short surah (Ikhlas) without red error', (
+    tester,
+  ) async {
     await init();
     await pumpReader(tester, surahs[111]);
     expect(tester.takeException(), isNull);
@@ -117,8 +118,9 @@ void main() {
     await cleanup(tester);
   });
 
-  testWidgets('reader opens Kahf, Ayatul Kursi jump, small phone',
-      (tester) async {
+  testWidgets('reader opens Kahf, Ayatul Kursi jump, small phone', (
+    tester,
+  ) async {
     await init();
     await pumpReader(tester, surahs[17], size: const Size(320, 640));
     expect(tester.takeException(), isNull);
@@ -130,8 +132,7 @@ void main() {
     await cleanup(tester);
   });
 
-  testWidgets('font sheet slider + toggles update reader live',
-      (tester) async {
+  testWidgets('font sheet slider + toggles update reader live', (tester) async {
     await init();
     await pumpReader(tester, surahs[111]);
     expect(tester.takeException(), isNull);
@@ -162,8 +163,9 @@ void main() {
     await cleanup(tester);
   });
 
-  testWidgets('tap ayah saves bookmark; English locale renders',
-      (tester) async {
+  testWidgets('tap ayah saves bookmark; English locale renders', (
+    tester,
+  ) async {
     await init();
     await pumpReader(tester, surahs[111], locale: const Locale('en'));
     expect(tester.takeException(), isNull);
@@ -176,6 +178,54 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(c.lastSurah.value, 112);
+    await cleanup(tester);
+  });
+
+  test('quran data: 114 surahs, 6236 ayahs, both pronunciations present', () {
+    expect(surahs.length, 114);
+    var total = 0;
+    for (final surah in surahs) {
+      for (final a in surah.ayahs) {
+        total++;
+        expect(a.length, 4, reason: 'surah ${surah.number} ayah $total');
+        expect(a[2].trim(), isNotEmpty); // English transliteration
+        expect(a[3].trim(), isNotEmpty); // Bangla pronunciation
+      }
+    }
+    expect(total, 6236);
+    expect(surahs[0].ayahs[0][3], contains('বিছমিল্লাহির'));
+    expect(surahs[111].ayahs[0][2], 'Qul huwal laahu ahad');
+    expect(surahs[111].ayahs[0][3], contains('কুল হুওয়াল্লা'));
+    expect(surahs[1].ayahs[254][3].trim(), isNotEmpty); // Ayatul Kursi
+    expect(surahs[25].ayahs[0][3], contains('তা-ছীন-মীম'));
+    expect(surahs[25].ayahs[226][3], contains('ইল্লাল্লাযীনা'));
+  });
+
+  testWidgets('reader shows Bangla + English pronunciation, toggles work', (
+    tester,
+  ) async {
+    await init();
+    await pumpReader(tester, surahs[111]); // Ikhlas
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('কুল হুওয়াল্লা'), findsWidgets);
+    expect(find.text('Qul huwal laahu ahad'), findsOneWidget);
+
+    final c = Get.find<AppController>();
+    await c.setShowBnPronunciation(false);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('কুল হুওয়াল্লা'), findsNothing);
+    expect(find.text('Qul huwal laahu ahad'), findsOneWidget);
+
+    await c.setShowEnTransliteration(false);
+    await tester.pump();
+    expect(find.text('Qul huwal laahu ahad'), findsNothing);
+
+    await c.setShowBnPronunciation(true);
+    await c.setShowEnTransliteration(true);
+    await tester.pump();
+    expect(find.textContaining('কুল হুওয়াল্লা'), findsWidgets);
+    expect(find.text('Qul huwal laahu ahad'), findsOneWidget);
     await cleanup(tester);
   });
 }

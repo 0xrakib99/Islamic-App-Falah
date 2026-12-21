@@ -111,7 +111,8 @@ class Surah {
   final String nameEn;
   final String meaning;
   final String revelation;
-  final List<List<String>> ayahs; // [arabic, bangla, transliteration]
+  // [arabic, banglaMeaning, enTransliteration, bnPronunciation]
+  final List<List<String>> ayahs;
   const Surah(
     this.number,
     this.nameAr,
@@ -128,6 +129,13 @@ class QuranData {
     if (_cache != null) return _cache!;
     final raw = await rootBundle.loadString('assets/quran.json');
     final list = jsonDecode(raw) as List;
+    // Bangla pronunciation lives in its own asset (6236 strings, ayah
+    // order) so neither file is too large to push/update on its own.
+    final bnRaw = await rootBundle.loadString(
+      'assets/quran_bn_pronunciation.json',
+    );
+    final bnPron = (jsonDecode(bnRaw) as List).cast<String>();
+    var index = 0;
     _cache = list.map((e) {
       final m = e as Map<String, dynamic>;
       return Surah(
@@ -136,9 +144,12 @@ class QuranData {
         m['en'] as String,
         m['meaning'] as String,
         m['rev'] as String,
-        (m['ayahs'] as List)
-            .map((a) => (a as List).map((x) => x as String).toList())
-            .toList(),
+        (m['ayahs'] as List).map((a) {
+          final ayah = (a as List).map((x) => x as String).toList();
+          ayah.add(index < bnPron.length ? bnPron[index] : '');
+          index++;
+          return ayah;
+        }).toList(),
       );
     }).toList();
     return _cache!;
@@ -205,7 +216,8 @@ class _QuranViewState extends State<QuranView> {
               .toList();
           return Obx(() {
             final bn = c.bangla.value;
-            final last = surahs[(c.lastSurah.value - 1).clamp(0, surahs.length - 1)];
+            final last =
+                surahs[(c.lastSurah.value - 1).clamp(0, surahs.length - 1)];
             return Column(
               children: [
                 Padding(
@@ -291,6 +303,7 @@ class _SurahReaderState extends State<SurahReader> {
     _scroll.dispose();
     super.dispose();
   }
+
   @override
   void initState() {
     super.initState();
@@ -325,7 +338,8 @@ class _SurahReaderState extends State<SurahReader> {
       // returns) makes GetX throw "improper use of a GetX" -> red screen.
       body: Obx(() {
         final fontSize = c.quranFontSize.value;
-        final showTranslit = c.showTransliteration.value;
+        final showBnPron = c.showBnPronunciation.value;
+        final showEnTranslit = c.showEnTransliteration.value;
         final showTransl = c.showTranslation.value;
         return ListView.builder(
           controller: _scroll,
@@ -378,16 +392,25 @@ class _SurahReaderState extends State<SurahReader> {
                       Text(
                         a[0],
                         textAlign: TextAlign.right,
-                        style: TextStyle(
-                          fontSize: fontSize,
-                          height: 1.9,
-                        ),
+                        style: TextStyle(fontSize: fontSize, height: 1.9),
                       ),
-                      if (showTranslit && a.length > 2) ...[
+                      if (showBnPron && a.length > 3) ...[
                         const SizedBox(height: 8),
                         Text(
+                          a[3],
+                          style: TextStyle(
+                            fontSize: fontSize * 0.66,
+                            height: 1.6,
+                            color: green,
+                          ),
+                        ),
+                      ],
+                      if (showEnTranslit && a.length > 2) ...[
+                        const SizedBox(height: 6),
+                        Text(
                           a[2],
-                          style: const TextStyle(
+                          style: TextStyle(
+                            fontSize: fontSize * 0.58,
                             fontStyle: FontStyle.italic,
                             color: Colors.grey,
                           ),
@@ -395,7 +418,7 @@ class _SurahReaderState extends State<SurahReader> {
                       ],
                       if (showTransl && a.length > 1) ...[
                         const SizedBox(height: 6),
-                        Text(a[1], style: const TextStyle(fontSize: 16)),
+                        Text(a[1], style: TextStyle(fontSize: fontSize * 0.62)),
                       ],
                     ],
                   ),
@@ -414,34 +437,39 @@ class _SurahReaderState extends State<SurahReader> {
         () => Material(
           color: Theme.of(context).scaffoldBackgroundColor,
           child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'font_size'.tr,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              Slider(
-                value: c.quranFontSize.value,
-                min: 18,
-                max: 42,
-                divisions: 12,
-                label: c.quranFontSize.value.round().toString(),
-                onChanged: c.setQuranFontSize,
-              ),
-              SwitchListTile(
-                title: Text('show_transliteration'.tr),
-                value: c.showTransliteration.value,
-                onChanged: c.setShowTransliteration,
-              ),
-              SwitchListTile(
-                title: Text('show_translation'.tr),
-                value: c.showTranslation.value,
-                onChanged: c.setShowTranslation,
-              ),
-            ],
-          ),
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'font_size'.tr,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                Slider(
+                  value: c.quranFontSize.value,
+                  min: 18,
+                  max: 42,
+                  divisions: 12,
+                  label: c.quranFontSize.value.round().toString(),
+                  onChanged: c.setQuranFontSize,
+                ),
+                SwitchListTile(
+                  title: Text('show_bn_pronunciation'.tr),
+                  value: c.showBnPronunciation.value,
+                  onChanged: c.setShowBnPronunciation,
+                ),
+                SwitchListTile(
+                  title: Text('show_en_transliteration'.tr),
+                  value: c.showEnTransliteration.value,
+                  onChanged: c.setShowEnTransliteration,
+                ),
+                SwitchListTile(
+                  title: Text('show_translation'.tr),
+                  value: c.showTranslation.value,
+                  onChanged: c.setShowTranslation,
+                ),
+              ],
+            ),
           ),
         ),
       ),

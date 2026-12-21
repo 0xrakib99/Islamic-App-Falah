@@ -46,7 +46,8 @@ class AppController extends GetxController {
   final favDuas = <String>{}.obs;
   final favHadith = <String>{}.obs;
   final quranFontSize = 26.0.obs;
-  final showTransliteration = true.obs;
+  final showBnPronunciation = true.obs;
+  final showEnTransliteration = true.obs;
   final showTranslation = true.obs;
   final lastSurah = 1.obs;
   final lastAyah = 1.obs;
@@ -133,7 +134,11 @@ class AppController extends GetxController {
     favDuas.addAll(_prefs.getStringList('favDuas') ?? []);
     favHadith.addAll(_prefs.getStringList('favHadith') ?? []);
     quranFontSize.value = _prefs.getDouble('quranFontSize') ?? 26;
-    showTransliteration.value = _prefs.getBool('showTranslit') ?? true;
+    // Legacy single toggle ('showTranslit') seeds both new toggles.
+    final legacyTranslit = _prefs.getBool('showTranslit') ?? true;
+    showBnPronunciation.value = _prefs.getBool('showBnPron') ?? legacyTranslit;
+    showEnTransliteration.value =
+        _prefs.getBool('showEnTranslit') ?? legacyTranslit;
     showTranslation.value = _prefs.getBool('showTransl') ?? true;
     lastSurah.value = _prefs.getInt('lastSurah') ?? 1;
     lastAyah.value = _prefs.getInt('lastAyah') ?? 1;
@@ -437,9 +442,14 @@ class AppController extends GetxController {
     await _prefs.setDouble('quranFontSize', v);
   }
 
-  Future<void> setShowTransliteration(bool v) async {
-    showTransliteration.value = v;
-    await _prefs.setBool('showTranslit', v);
+  Future<void> setShowBnPronunciation(bool v) async {
+    showBnPronunciation.value = v;
+    await _prefs.setBool('showBnPron', v);
+  }
+
+  Future<void> setShowEnTransliteration(bool v) async {
+    showEnTransliteration.value = v;
+    await _prefs.setBool('showEnTranslit', v);
   }
 
   Future<void> setShowTranslation(bool v) async {

@@ -39,12 +39,16 @@ flutter run -d edge
 - 5 waqt prayer times (offline), live countdown, Hijri date
 - Prayer notifications + advance reminder, per-waqt/sound/vibration settings, boot reschedule
 - Friday amal (morning/noon/afternoon/night) with reminders and weekly progress
-- Full Quran (114 surahs, 6236 ayahs): Arabic + Bangla translation + transliteration, search, last-read, font size
+- Full Quran (114 surahs, 6236 ayahs): Arabic + Bangla meaning + Bangla pronunciation + English transliteration (each toggleable), search, last-read, font size
 - Dua collection with favorites; Hadith collection with sources, search, favorites
 - Tasbih counter (targets, vibration); Qibla compass (bearing + sensor heading)
 - Hijri calendar month view, important days, date converter
 - Bangla (default) + English, light/dark, green-gold theme; web (Edge) support, notifications Android-only
 
-Quran text/translation/transliteration data: AlQuran Cloud editions
-(quran-uthmani, bn.bengali, en.transliteration), bundled offline in
-assets/quran.json.
+Quran text/translation/English transliteration data: AlQuran Cloud editions
+(quran-uthmani, bn.bengali, en.transliteration). Bangla pronunciation:
+al_quran Flutter package (MIT, Khalid Hassan) pronunciation_bn data;
+26:1 and 26:227 were empty there and filled from published Bangla
+pronunciation (Muslim Bangla / ThisTimeBD). All bundled offline in
+assets/quran.json +
+assets/quran_bn_pronunciation.json.
