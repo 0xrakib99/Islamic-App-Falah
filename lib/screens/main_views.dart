@@ -302,7 +302,7 @@ class HomeView extends GetView<HomeController> {
                   ),
                   Text(banglaText, style: const TextStyle(color: Colors.white)),
                   Text(
-                    '📍 ${controller.locationLabel.value}',
+                    controller.locationLabel.value,
                     style: const TextStyle(color: Colors.white),
                   ),
                   if (controller.isFriday.value)
@@ -400,7 +400,7 @@ class PrayerView extends StatelessWidget {
         children: [
           Obx(
             () => Text(
-              '📍 ${c.locationLabel}',
+              c.locationLabel,
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
@@ -797,7 +797,6 @@ class _BdLocationPickerViewState extends State<BdLocationPickerView> {
                     ),
                     for (final (d, t) in thanaHits)
                       ListTile(
-                        leading: const Icon(Icons.place, color: green),
                         title: Text(bn ? t.nameBn : t.nameEn),
                         subtitle: Text(bn ? d.nameBn : d.nameEn),
                         trailing:
@@ -892,7 +891,6 @@ class _BdThanaPickerViewState extends State<BdThanaPickerView> {
                   const Divider(),
                   for (final t in thanas)
                     ListTile(
-                      leading: const Icon(Icons.place),
                       title: Text(bn ? t.nameBn : t.nameEn),
                       subtitle: Text(bn ? d.nameBn : d.nameEn),
                       trailing: isSelectedDistrict && selectedThanaId == t.id

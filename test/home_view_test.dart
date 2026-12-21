@@ -204,4 +204,15 @@ void main() {
 
     await cleanup(tester);
   });
+  testWidgets('home location text has no GPS pin icon (v21)', (tester) async {
+    await init();
+    await pumpShell(tester, const Size(390, 844));
+    expect(tester.takeException(), isNull);
+    final label = Get.find<HomeController>().locationLabel.value;
+    expect(label, isNotEmpty);
+    expect(find.text(label), findsWidgets);
+    expect(find.textContaining('📍'), findsNothing);
+    expect(find.byIcon(Icons.place), findsNothing);
+    await cleanup(tester);
+  });
 }

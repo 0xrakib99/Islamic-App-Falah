@@ -1292,7 +1292,7 @@ class _QiblaViewState extends State<QiblaView> {
           padding: const EdgeInsets.all(20),
           children: [
             Text(
-              '📍 ${c.locationLabel}',
+              c.locationLabel,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleMedium,
             ),
