@@ -11,7 +11,8 @@ import 'package:get/get.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// v15: premium AppBar, theme on all screens, nav follows theme colour.
+/// v16: no AppBar logo, palette beside gear opens 15 themes,
+/// Quran plain (no scene, white text), other screens themed.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -41,7 +42,7 @@ void main() {
     expect(homeScenes.map((s) => s.accent).toSet().length, greaterThan(10));
   });
 
-  testWidgets('theme + premium appbar on More/Quran/Settings, nav accent', (
+  testWidgets('palette picker, plain Quran, themed More/Settings, nav accent', (
     tester,
   ) async {
     final app = await init();
@@ -60,6 +61,16 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(PremiumAppBar), findsOneWidget);
     expect(find.byType(AnimatedHomeBackground), findsOneWidget);
+    // No logo image in AppBar; palette sits beside the settings gear.
+    expect(
+      find.descendant(
+        of: find.byType(PremiumAppBar),
+        matching: find.byType(Image),
+      ),
+      findsNothing,
+    );
+    expect(find.byIcon(Icons.palette), findsOneWidget);
+    expect(find.byIcon(Icons.settings), findsOneWidget);
 
     // Bottom nav indicator uses scene accent; changing scene recolours it.
     NavigationBar nav() => tester.widget(find.byType(NavigationBar));
@@ -69,13 +80,39 @@ void main() {
     expect(nav().indicatorColor, homeScenes[3].accent.withValues(alpha: 0.28));
     expect(tester.takeException(), isNull);
 
-    // Quran tab: theme behind it too.
+    // Palette icon opens the 15-theme picker; tapping applies + persists.
+    await tester.tap(find.byIcon(Icons.palette));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(HomeScenePickerView), findsOneWidget);
+    expect(find.byType(HomeScenePreview), findsWidgets);
+    await tester.tap(find.byType(HomeScenePreview).at(4));
+    await tester.pump();
+    expect(app.homeScene.value, 4);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(HomeScenePickerView), findsNothing);
+
+    // Quran tab: plain dark, NO animated theme, white text; palette+gear stay.
     await tester.tap(find.byIcon(Icons.menu_book));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(QuranView), findsOneWidget);
-    expect(find.byType(AnimatedHomeBackground), findsOneWidget);
+    expect(find.byType(AnimatedHomeBackground), findsNothing);
     expect(find.byType(PremiumAppBar), findsOneWidget);
+    expect(find.byIcon(Icons.palette), findsOneWidget);
+    expect(find.byIcon(Icons.settings), findsOneWidget);
+    final quranScaffold = tester.widget<Scaffold>(
+      find
+          .descendant(
+            of: find.byType(QuranView),
+            matching: find.byType(Scaffold),
+          )
+          .first,
+    );
+    expect(quranScaffold.backgroundColor, const Color(0xFF101613));
     expect(tester.takeException(), isNull);
 
     // More tab + pushed Dua screen keep the theme.

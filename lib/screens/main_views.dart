@@ -22,15 +22,36 @@ String fmtTime(DateTime t, bool bangla) {
   return bangla ? PrayerService.toBanglaDigits(s) : s;
 }
 
-/// Settings gear for AppBar actions: opens Settings as a pushed screen
-/// (Settings is not a bottom-navigation tab; back returns here).
-/// The tooltip follows the app language via the bangla observable.
-class SettingsActionButton extends StatelessWidget {
-  const SettingsActionButton({super.key});
+/// Theme palette for AppBar actions: opens the 15-theme picker.
+class ThemeActionButton extends StatelessWidget {
+  const ThemeActionButton({super.key, this.plain = false});
+  final bool plain;
   @override
   Widget build(BuildContext context) {
-    return PremiumSettingsButton(
-      onPressed: () => Get.to(() => const SettingsView()),
+    return PremiumThemeButton(
+      plain: plain,
+      onPressed: () => Get.to(() => const HomeScenePickerView()),
+    );
+  }
+}
+
+/// AppBar actions: theme palette beside the settings gear (v16).
+/// Settings opens as a pushed screen (not a bottom-navigation tab;
+/// back returns here).
+class SettingsActionButton extends StatelessWidget {
+  const SettingsActionButton({super.key, this.plain = false});
+  final bool plain;
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ThemeActionButton(plain: plain),
+        PremiumSettingsButton(
+          plain: plain,
+          onPressed: () => Get.to(() => const SettingsView()),
+        ),
+      ],
     );
   }
 }
@@ -407,6 +428,7 @@ class SettingsView extends StatelessWidget {
           Get.find<AppController>().bangla.value;
           return Text('settings'.tr);
         }),
+        actions: const [ThemeActionButton()],
       ),
       body: Obx(() {
         final bn = c.bangla.value;
@@ -617,7 +639,7 @@ class SettingsView extends StatelessWidget {
   }
 }
 
-/// Picker for the 15 animated home background scenes (Settings).
+/// Picker for the 15 animated app themes (AppBar palette / Settings).
 class HomeScenePickerView extends StatelessWidget {
   const HomeScenePickerView({super.key});
   @override

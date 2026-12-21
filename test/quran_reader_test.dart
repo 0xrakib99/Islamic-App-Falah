@@ -1,6 +1,7 @@
 import 'package:falah/controllers/app_controller.dart';
 import 'package:falah/screens/feature_views.dart';
 import 'package:falah/core/translations.dart';
+import 'package:falah/widgets/home_scenes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -105,6 +106,10 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(SurahReader), findsOneWidget);
     expect(find.textContaining('112.'), findsWidgets);
+    // v16: reader plain dark, no animated theme, white Arabic text.
+    expect(find.byType(AnimatedHomeBackground), findsNothing);
+    final arabic = tester.widget<Text>(find.text(surahs[111].ayahs[0][0]));
+    expect(arabic.style?.color, Colors.white);
     await cleanup(tester);
   });
 

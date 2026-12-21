@@ -291,13 +291,16 @@ class _QuranViewState extends State<QuranView> {
   @override
   Widget build(BuildContext context) {
     final c = Get.find<AppController>();
+    // Quran: no animated theme, plain dark background, white text.
     return ThemedScaffold(
+      plain: true,
       appBar: PremiumAppBar(
+        plain: true,
         title: Obx(() {
           Get.find<AppController>().bangla.value;
           return Text('quran'.tr);
         }),
-        actions: const [SettingsActionButton()],
+        actions: const [SettingsActionButton(plain: true)],
       ),
       body: FutureBuilder<List<Surah>>(
         future: QuranData.load(),
@@ -309,7 +312,11 @@ class _QuranViewState extends State<QuranView> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline, size: 48, color: green),
+                    const Icon(
+                      Icons.error_outline,
+                      size: 48,
+                      color: Colors.white70,
+                    ),
                     const SizedBox(height: 12),
                     Text('quran_load_error'.tr, textAlign: TextAlign.center),
                     const SizedBox(height: 12),
@@ -361,7 +368,7 @@ class _QuranViewState extends State<QuranView> {
                   ),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.bookmark, color: gold),
+                  leading: const Icon(Icons.bookmark, color: Colors.white),
                   title: Text(
                     '${'last_read'.tr}: সূরা ${last.nameBn} (${last.nameEn}) '
                     '(${bn ? PrayerService.toBanglaDigits('${c.lastSurah.value}:${c.lastAyah.value}') : '${c.lastSurah.value}:${c.lastAyah.value}'})',
@@ -377,12 +384,12 @@ class _QuranViewState extends State<QuranView> {
                       final s = filtered[i];
                       return ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: green.withValues(alpha: 0.12),
+                          backgroundColor: Colors.white.withValues(alpha: 0.12),
                           child: Text(
                             bn
                                 ? PrayerService.toBanglaDigits('${s.number}')
                                 : '${s.number}',
-                            style: const TextStyle(color: green),
+                            style: const TextStyle(color: Colors.white),
                           ),
                         ),
                         title: Text(
@@ -396,7 +403,10 @@ class _QuranViewState extends State<QuranView> {
                         ),
                         trailing: Text(
                           s.nameAr,
-                          style: const TextStyle(fontSize: 20, color: green),
+                          style: const TextStyle(
+                            fontSize: 20,
+                            color: Colors.white,
+                          ),
                         ),
                         onTap: () => Get.to(() => SurahReader(surah: s)),
                       );
@@ -461,17 +471,21 @@ class _SurahReaderState extends State<SurahReader> {
   Widget build(BuildContext context) {
     final c = Get.find<AppController>();
     final s = widget.surah;
+    // Reader (incl. Important Amal): plain dark, white text, no theme.
     return ThemedScaffold(
+      plain: true,
       appBar: PremiumAppBar(
+        plain: true,
         title: Text(
           widget.title ?? '${s.number}. সূরা ${s.nameBn} (${s.nameEn})',
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.text_fields),
+            icon: const Icon(Icons.text_fields, color: Colors.white),
             onPressed: () => _fontSheet(context, c),
           ),
+          const SettingsActionButton(plain: true),
         ],
       ),
       // Read the Rx values synchronously in the Obx builder: reading them
@@ -497,12 +511,12 @@ class _SurahReaderState extends State<SurahReader> {
                 children: [
                   Text(
                     s.nameAr,
-                    style: const TextStyle(fontSize: 30, color: green),
+                    style: const TextStyle(fontSize: 30, color: Colors.white),
                   ),
                   Text(
                     'সূরা ${s.nameBn} (${s.nameEn})'
                     '${ranged ? ' • ${s.number}:$start${end == start ? '' : '-$end'}' : ''}',
-                    style: const TextStyle(color: gold),
+                    style: const TextStyle(color: Colors.white70),
                     textAlign: TextAlign.center,
                   ),
                   if (s.number != 9)
@@ -510,7 +524,7 @@ class _SurahReaderState extends State<SurahReader> {
                       padding: EdgeInsets.symmetric(vertical: 10),
                       child: Text(
                         'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
-                        style: TextStyle(fontSize: 26),
+                        style: TextStyle(fontSize: 26, color: Colors.white),
                         textAlign: TextAlign.center,
                       ),
                     ),
@@ -522,7 +536,7 @@ class _SurahReaderState extends State<SurahReader> {
             final a = s.ayahs[ayahNo - 1];
             final highlighted = widget.ayah == ayahNo;
             return Card(
-              color: highlighted ? gold.withValues(alpha: 0.15) : null,
+              color: highlighted ? Colors.white.withValues(alpha: 0.10) : null,
               child: InkWell(
                 onTap: () => c.saveLastRead(s.number, ayahNo),
                 child: Padding(
@@ -534,10 +548,13 @@ class _SurahReaderState extends State<SurahReader> {
                         alignment: Alignment.centerLeft,
                         child: CircleAvatar(
                           radius: 14,
-                          backgroundColor: green.withValues(alpha: 0.12),
+                          backgroundColor: Colors.white.withValues(alpha: 0.12),
                           child: Text(
                             '$ayahNo',
-                            style: const TextStyle(fontSize: 12, color: green),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
@@ -545,7 +562,11 @@ class _SurahReaderState extends State<SurahReader> {
                       Text(
                         a[0],
                         textAlign: TextAlign.right,
-                        style: TextStyle(fontSize: fontSize, height: 1.9),
+                        style: TextStyle(
+                          fontSize: fontSize,
+                          height: 1.9,
+                          color: Colors.white,
+                        ),
                       ),
                       if (showBnPron && a.length > 3) ...[
                         const SizedBox(height: 8),
@@ -554,7 +575,7 @@ class _SurahReaderState extends State<SurahReader> {
                           style: TextStyle(
                             fontSize: fontSize * 0.66,
                             height: 1.6,
-                            color: green,
+                            color: Colors.white,
                           ),
                         ),
                       ],
@@ -565,7 +586,7 @@ class _SurahReaderState extends State<SurahReader> {
                           style: TextStyle(
                             fontSize: fontSize * 0.58,
                             fontStyle: FontStyle.italic,
-                            color: Colors.grey,
+                            color: Colors.white70,
                           ),
                         ),
                       ],
@@ -588,7 +609,8 @@ class _SurahReaderState extends State<SurahReader> {
     Get.bottomSheet(
       Obx(
         () => Material(
-          color: Theme.of(context).scaffoldBackgroundColor,
+          color: const Color(0xFF151A17),
+          textStyle: const TextStyle(color: Colors.white),
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
