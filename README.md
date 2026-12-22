@@ -90,3 +90,10 @@ dua/hadith copy+share, custom tasbih + history, Amal Tracker with
 weekly/monthly stats + Friday journal, Learning articles + quiz,
 custom reminders, Friday greeting card maker (save/share image),
 Profile. New data in Hive boxes; existing data untouched.
+
+## Navigation (v24)
+
+Bottom navigation: Home, Quran, Calendar, More. The full prayer
+feature (arc countdown, waqt ranges, prayed checks, Chasht note,
+today's amal) lives on Home; Calendar (Arabic/Hijri, English,
+Bangla) is a tab and no longer duplicated in More.

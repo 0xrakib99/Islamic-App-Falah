@@ -126,3 +126,11 @@ reminderBox); existing SharedPreferences data untouched.
 Bottom navigation unchanged (Home/Prayer/Quran/More) — agenda nav
 (Home/Amal/Friday/Learn/Profile) integrated via More + quick actions
 instead of duplicating navigation.
+
+## Navigation change (v24)
+
+Rakib: prayer feature on Home, Prayer tab removed, Calendar in its
+place. Bottom navigation is now Home / Quran / Calendar / More.
+PrayerSection (arc, ranges, checks, Chasht, amal row) is embedded
+in the Home scroll above greeting/Friday countdown/hadith/quick
+actions; duplicate Calendar entry removed from More.

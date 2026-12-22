@@ -98,6 +98,42 @@ void main() {
       findsNothing,
     );
 
+    // Bottom nav (v24): Home, Quran, Calendar, More — no Prayer tab,
+    // prayer feature lives on Home; exactly one Calendar entry.
+    expect(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byIcon(Icons.calendar_month),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byIcon(Icons.mosque),
+      ),
+      findsNothing,
+    );
+    expect(find.byType(PrayerSection), findsOneWidget);
+
+    // Calendar tab opens the 3-calendar view (Arabic/English/Bangla).
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byIcon(Icons.calendar_month),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(HijriView), findsOneWidget);
+    expect(find.text('আরবি/হিজরি'), findsOneWidget);
+    expect(find.text('English'), findsOneWidget);
+    expect(find.text('বাংলা'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.home));
+    await tester.pump();
+    expect(find.byType(HomeView), findsOneWidget);
+
     // Quran tab opens the 114-surah list directly.
     await tester.tap(
       find.descendant(
@@ -153,8 +189,13 @@ void main() {
     await pumpShell(tester, const Size(390, 844));
     expect(tester.takeException(), isNull);
 
-    // Leave home -> Prayer tab, then back home (controller re-resolve).
-    await tester.tap(find.byIcon(Icons.mosque).last);
+    // Leave home -> Calendar tab, then back home (controller re-resolve).
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byIcon(Icons.calendar_month),
+      ),
+    );
     await tester.pump();
     expect(tester.takeException(), isNull);
     await tester.tap(find.byIcon(Icons.home));
@@ -200,6 +241,20 @@ void main() {
     // More tab (its AppBar title had the same Obx bug).
     await tester.tap(find.byIcon(Icons.grid_view));
     await tester.pump();
+    expect(tester.takeException(), isNull);
+    // No duplicate Calendar entry in More (it is a bottom-nav tab now).
+    await tester.scrollUntilVisible(
+      find.byIcon(Icons.person),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(MoreView),
+        matching: find.byIcon(Icons.calendar_month),
+      ),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
 
     await cleanup(tester);

@@ -1935,12 +1935,6 @@ class MoreView extends StatelessWidget {
       (Icons.fingerprint, 'tasbih', 'tasbih_sub', const TasbihView()),
       (Icons.explore, 'qibla', 'qibla_sub', const QiblaView()),
       (
-        Icons.calendar_month,
-        'hijri_calendar',
-        'hijri_calendar_sub',
-        const HijriView(),
-      ),
-      (
         Icons.track_changes,
         'amal_tracker',
         'amal_tracker',

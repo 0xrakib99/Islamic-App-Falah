@@ -98,7 +98,13 @@ void main() {
     expect(find.byType(HomeScenePickerView), findsNothing);
 
     // Quran tab: plain dark, NO animated theme, white text; palette+gear stay.
-    await tester.tap(find.byIcon(Icons.menu_book));
+    // (v24: menu_book also appears in Home's amal row — tap the nav one.)
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byIcon(Icons.menu_book),
+      ),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(QuranView), findsOneWidget);

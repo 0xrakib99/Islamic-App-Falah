@@ -123,14 +123,19 @@ void main() {
           data: MediaQuery.of(context).copyWith(disableAnimations: true),
           child: child!,
         ),
-        home: const PrayerView(),
+        home: Scaffold(
+          body: ListView(
+            padding: EdgeInsets.all(16),
+            children: [PrayerSection()],
+          ),
+        ),
       ),
     );
     await tester.pump();
   }
 
   for (final size in const [Size(320, 640), Size(390, 844), Size(412, 915)]) {
-    testWidgets('prayer screen renders arc + ranges at $size', (
+    testWidgets('home prayer section renders arc + ranges at $size', (
       tester,
     ) async {
       await init();

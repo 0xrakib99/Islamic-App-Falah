@@ -133,7 +133,10 @@ void main() {
     expect(washes, isEmpty);
     // List cards are flat: card theme elevation is 0 (no shadow).
     expect(flatCardTheme(ColorScheme.fromSeed(seedColor: green)).elevation, 0);
-    // Prayer cards are dark glass, not solid green.
+    // Prayer cards are dark glass, not solid green. (v24: prayer
+    // section sits above the greeting cards, so scroll to them.)
+    await tester.drag(find.byType(ListView).first, const Offset(0, -900));
+    await tester.pump();
     final cards = tester.widgetList<Card>(find.byType(Card)).toList();
     expect(cards, isNotEmpty);
     for (final card in cards) {
