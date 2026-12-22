@@ -65,7 +65,13 @@ class Shell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = Get.find<AppController>();
-    const pages = [HomeView(), QuranView(), HijriView(), MoreView()];
+    const pages = [
+      HomeView(),
+      QuranView(),
+      PrayerTimesView(),
+      HijriView(),
+      MoreView(),
+    ];
     return Scaffold(
       body: Obx(() => pages[app.shellIndex.value]),
       bottomNavigationBar: Obx(() {
@@ -139,6 +145,10 @@ class Shell extends StatelessWidget {
                 NavigationDestination(
                   icon: const Icon(Icons.menu_book),
                   label: 'quran'.tr,
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.mosque),
+                  label: 'prayer'.tr,
                 ),
                 NavigationDestination(
                   icon: const Icon(Icons.calendar_month),
@@ -647,6 +657,188 @@ class PrayerSection extends GetView<HomeController> {
   }
 }
 
+/// Prayer Times tab (v28): screenshot-style card — every waqt with its
+/// start time, end time under the name, and a green notification toggle
+/// on the right. The toggle is the existing per-waqt notification
+/// setting (persisted + reschedules); it lived in Settings before and
+/// was moved here so there is exactly one place for it. Home keeps the
+/// prayed check circles, a different function.
+class PrayerTimesView extends GetView<HomeController> {
+  const PrayerTimesView({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final app = Get.find<AppController>();
+    return ThemedScaffold(
+      appBar: PremiumAppBar(
+        title: Obx(() {
+          app.bangla.value;
+          return Text('today_prayers'.tr);
+        }),
+        actions: const [SettingsActionButton()],
+      ),
+      body: Obx(() {
+        final now = controller.now.value;
+        final bn = controller.bangla.value;
+        app.homeScene.value; // rebuild accent on theme change
+        app.waqtNotif.length; // rebuild toggles on change
+        final today = controller.todayPrayers.value;
+        final yesterday = controller.yesterdayPrayers.value;
+        final tomorrow = controller.tomorrowPrayers.value;
+        if (today == null || yesterday == null || tomorrow == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final accent = sceneAccent();
+        final (currentWaqt, _) = PrayerService.currentPeriod(
+          now,
+          yesterday,
+          today,
+        );
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.42),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.22),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.access_time,
+                            color: accent,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            'today_prayers'.tr,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  for (final w in Waqt.values)
+                    _prayerTimeRow(
+                      context,
+                      app: app,
+                      waqt: w,
+                      today: today,
+                      tomorrow: tomorrow,
+                      bn: bn,
+                      accent: accent,
+                      isCurrent: w == currentWaqt,
+                      isLast: w == Waqt.values.last,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              app.locationLabel,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70),
+            ),
+          ],
+        );
+      }),
+    );
+  }
+
+  Widget _prayerTimeRow(
+    BuildContext context, {
+    required AppController app,
+    required Waqt waqt,
+    required DayPrayers today,
+    required DayPrayers tomorrow,
+    required bool bn,
+    required Color accent,
+    required bool isCurrent,
+    required bool isLast,
+  }) {
+    final (start, end) = PrayerService.waqtRange(waqt, today, tomorrow);
+    final enabled = app.waqtNotif[waqt] ?? false;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      decoration: BoxDecoration(
+        color: isCurrent ? accent.withValues(alpha: 0.16) : Colors.transparent,
+        border: isLast
+            ? null
+            : Border(
+                bottom: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
+              ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  waqtName(waqt),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isCurrent ? accent : Colors.white,
+                    fontSize: 17,
+                    fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  fmtTime(end, bn),
+                  style: const TextStyle(color: Colors.white54, fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+          if (isCurrent) ...[
+            Icon(Icons.notifications_active, color: accent, size: 20),
+            const SizedBox(width: 10),
+          ],
+          Text(
+            fmtTime(start, bn),
+            style: TextStyle(
+              color: isCurrent ? accent : Colors.white,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Switch(
+            key: ValueKey('waqt_toggle_${waqt.name}'),
+            value: enabled,
+            onChanged: (v) => app.setWaqtNotif(waqt, v),
+            activeThumbColor: Colors.white,
+            activeTrackColor: const Color(0xFF22C55E),
+            inactiveThumbColor: Colors.white70,
+            inactiveTrackColor: Colors.white24,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class SettingsView extends StatelessWidget {
   const SettingsView({super.key});
   @override
@@ -781,24 +973,8 @@ class SettingsView extends StatelessWidget {
                 value: c.notifVibration.value,
                 onChanged: c.setNotifVibration,
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: Text(
-                  'per_waqt'.tr,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              ...Waqt.values.map(
-                (w) => SwitchListTile(
-                  secondary: Icon(
-                    w == Waqt.sunrise ? Icons.wb_sunny : Icons.mosque,
-                    color: green,
-                  ),
-                  title: Text(waqtName(w)),
-                  value: c.waqtNotif[w] ?? false,
-                  onChanged: (v) => c.setWaqtNotif(w, v),
-                ),
-              ),
+              // Per-waqt notification toggles live on the Prayer Times
+              // tab (v28) — not duplicated here.
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Text(

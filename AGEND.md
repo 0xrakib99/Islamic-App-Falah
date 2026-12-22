@@ -134,3 +134,14 @@ place. Bottom navigation is now Home / Quran / Calendar / More.
 PrayerSection (arc, ranges, checks, Chasht, amal row) is embedded
 in the Home scroll above greeting/Friday countdown/hadith/quick
 actions; duplicate Calendar entry removed from More.
+
+## Prayer Times tab (v28)
+
+Rakib screenshot: Prayer Times card with green per-waqt toggles.
+Bottom navigation is now Home / Quran / Prayer Times / Calendar /
+More. PrayerTimesView lists Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha
+with start time, end time under the name, current waqt highlighted
+with a bell, and a green toggle controlling that waqt's notification
+(existing persisted setting, reschedules). The duplicate per-waqt
+toggles were removed from Settings (advance reminder/sound stay);
+Home prayed check circles remain.

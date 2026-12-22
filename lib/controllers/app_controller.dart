@@ -57,7 +57,8 @@ class AppController extends GetxController {
   final tasbihCounts = <String, int>{}.obs;
   final tasbihTarget = 33.obs;
 
-  /// Selected bottom-navigation tab (0 Home, 1 Prayer, 2 Quran, 3 More).
+  /// Selected bottom-navigation tab (0 Home, 1 Quran, 2 Prayer Times,
+  /// 3 Calendar, 4 More).
   /// Settings is not a tab; the AppBar gear opens it as a pushed screen.
   final shellIndex = 0.obs;
 

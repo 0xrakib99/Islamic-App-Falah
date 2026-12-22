@@ -29,6 +29,7 @@ void main() {
     const features = [
       'QuranView', // bottom nav only
       'HijriView', // bottom nav (Calendar) only
+      'PrayerTimesView', // bottom nav (Prayer Times) only
       'ImportantAmalView', // More only
       'FridayView', // More only
       'DuaView', // More only

@@ -98,8 +98,8 @@ void main() {
       findsNothing,
     );
 
-    // Bottom nav (v24): Home, Quran, Calendar, More — no Prayer tab,
-    // prayer feature lives on Home; exactly one Calendar entry.
+    // Bottom nav (v28): Home, Quran, Prayer Times, Calendar, More;
+    // prayed checks live on Home, notification toggles on Prayer Times.
     expect(
       find.descendant(
         of: find.byType(NavigationBar),
@@ -112,7 +112,7 @@ void main() {
         of: find.byType(NavigationBar),
         matching: find.byIcon(Icons.mosque),
       ),
-      findsNothing,
+      findsOneWidget,
     );
     expect(find.byType(PrayerSection), findsOneWidget);
 

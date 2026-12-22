@@ -97,3 +97,10 @@ Bottom navigation: Home, Quran, Calendar, More. The full prayer
 feature (arc countdown, waqt ranges, prayed checks, Chasht note,
 today's amal) lives on Home; Calendar (Arabic/Hijri, English,
 Bangla) is a tab and no longer duplicated in More.
+
+## Navigation (v28)
+
+Bottom navigation: Home, Quran, Prayer Times, Calendar, More. The
+Prayer Times tab shows every waqt with start/end times and a green
+notification toggle per waqt (current waqt highlighted); the same
+toggles were removed from Settings to avoid duplication.
