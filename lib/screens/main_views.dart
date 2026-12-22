@@ -510,7 +510,8 @@ class PrayerSection extends GetView<HomeController> {
                         ),
                         child: Row(
                           children: [
-                            Expanded(
+                            SizedBox(
+                              width: 92,
                               child: Text(
                                 waqtName(w),
                                 maxLines: 1,
@@ -539,10 +540,11 @@ class PrayerSection extends GetView<HomeController> {
                                 ),
                               ),
                             ),
-                            // v25 (Rakib): more space between the time
-                            // and a smaller check circle; padding keeps
-                            // the tap target usable.
-                            const SizedBox(width: 24),
+                            // v26 (Rakib): check circle stays at the
+                            // far right edge; Spacer gives the large
+                            // gap after the time range on any width.
+                            const Spacer(),
+                            const SizedBox(width: 16),
                             InkWell(
                               key: ValueKey('prayed_${w.name}'),
                               customBorder: const CircleBorder(),
