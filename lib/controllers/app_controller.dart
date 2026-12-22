@@ -49,6 +49,9 @@ class AppController extends GetxController {
   final showTranslation = true.obs;
   final lastSurah = 1.obs;
   final lastAyah = 1.obs;
+
+  /// Prayed check marks, key 'yyyy-MM-dd_waqt' (Prayer screen, v22).
+  final prayedChecks = <String, bool>{}.obs;
   final tasbihCounts = <String, int>{}.obs;
   final tasbihTarget = 33.obs;
 
@@ -133,6 +136,9 @@ class AppController extends GetxController {
     for (final w in Waqt.values) {
       waqtNotif[w] = _prefs.getBool('notif_${w.name}') ?? (w != Waqt.sunrise);
     }
+    for (final e in _prefs.getStringList('prayedChecks') ?? <String>[]) {
+      prayedChecks[e] = true;
+    }
     for (final e in _prefs.getStringList('fridayChecks') ?? <String>[]) {
       fridayChecks[e] = true;
     }
@@ -170,6 +176,31 @@ class AppController extends GetxController {
   Future<void> setHomeScene(int v) async {
     homeScene.value = v.clamp(0, 14);
     await _prefs.setInt('homeScene', homeScene.value);
+  }
+
+  static String prayedKey(DateTime date, Waqt w) =>
+      '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}_${w.name}';
+
+  bool isPrayed(DateTime date, Waqt w) =>
+      prayedChecks[prayedKey(date, w)] ?? false;
+
+  int prayedCount(DateTime date) =>
+      PrayerService.fiveWaqt.where((w) => isPrayed(date, w)).length;
+
+  Future<void> togglePrayed(DateTime date, Waqt w) async {
+    final key = prayedKey(date, w);
+    if (prayedChecks[key] ?? false) {
+      prayedChecks.remove(key);
+    } else {
+      prayedChecks[key] = true;
+    }
+    // Keep storage bounded: drop marks older than 60 days.
+    final cutoff = DateTime.now().subtract(const Duration(days: 60));
+    prayedChecks.removeWhere((k, _) {
+      final d = DateTime.tryParse(k.split('_').first);
+      return d != null && d.isBefore(cutoff);
+    });
+    await _prefs.setStringList('prayedChecks', prayedChecks.keys.toList());
   }
 
   Future<void> setDark(bool v) async {

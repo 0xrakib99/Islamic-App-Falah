@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -382,30 +384,488 @@ class HomeView extends GetView<HomeController> {
   }
 }
 
-class PrayerView extends StatelessWidget {
+/// Digital countdown 01:33:07 (Bangla digits in Bangla mode).
+String _digital(Duration d, bool bangla) {
+  if (d.isNegative) d = Duration.zero;
+  String two(int v) => v.toString().padLeft(2, '0');
+  final s =
+      '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
+  return bangla ? PrayerService.toBanglaDigits(s) : s;
+}
+
+/// Clock without AM/PM in Bangla mode (১১:৫২), with it in English.
+String _clock(DateTime t, bool bangla) => bangla
+    ? PrayerService.toBanglaDigits(DateFormat('h:mm').format(t))
+    : DateFormat('h:mm a').format(t);
+
+/// Start–end range like the reference design: ১১:৫৮ – ০৩:৪১ (Bangla,
+/// no AM/PM) or 11:58 AM – 3:41 PM (English).
+String fmtRange(DateTime start, DateTime end, bool bangla) {
+  if (bangla) {
+    final s = DateFormat('h:mm').format(start);
+    final e = DateFormat('h:mm').format(end);
+    return PrayerService.toBanglaDigits('$s – $e');
+  }
+  return '${DateFormat('h:mm a').format(start)} – '
+      '${DateFormat('h:mm a').format(end)}';
+}
+
+/// Semicircle progress arc with a dot at the progress point, like the
+/// reference screenshot's next-prayer arc.
+class _ArcPainter extends CustomPainter {
+  _ArcPainter({required this.fraction, required this.color});
+  final double fraction; // 0..1 through the current period
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = size.width < 340 ? 5.0 : 6.0;
+    final rect = Rect.fromLTWH(
+      stroke,
+      stroke,
+      size.width - stroke * 2,
+      (size.height - stroke) * 2,
+    );
+    final track = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.white.withValues(alpha: 0.22);
+    canvas.drawArc(rect, math.pi, math.pi, false, track);
+    final f = fraction.clamp(0.0, 1.0);
+    final progress = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    canvas.drawArc(rect, math.pi, math.pi * f, false, progress);
+    // Dot at the progress point.
+    final angle = math.pi + math.pi * f;
+    final center = Offset(
+      rect.left + rect.width / 2 + (rect.width / 2) * math.cos(angle),
+      rect.top + rect.height / 2 + (rect.height / 2) * math.sin(angle),
+    );
+    canvas.drawCircle(center, stroke + 3, Paint()..color = color);
+    canvas.drawCircle(
+      center,
+      stroke + 3,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = Colors.white.withValues(alpha: 0.85),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ArcPainter old) =>
+      old.fraction != fraction || old.color != color;
+}
+
+/// Prayer screen in the reference design (v22, Rakib's screenshot):
+/// date/Hijri/location header, next-prayer arc with live countdown and
+/// start–end range, Chasht note, five-waqt range list with prayed
+/// check circles, and today's amal row. Theme background stays.
+class PrayerView extends GetView<HomeController> {
   const PrayerView({super.key});
   @override
   Widget build(BuildContext context) {
-    final c = Get.find<AppController>();
+    final app = Get.find<AppController>();
     return ThemedScaffold(
       appBar: PremiumAppBar(
         title: Obx(() {
-          Get.find<AppController>().bangla.value;
+          app.bangla.value;
           return Text('prayer'.tr);
         }),
         actions: const [SettingsActionButton()],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: Obx(() {
+        final now = controller.now.value;
+        final bn = controller.bangla.value;
+        app.homeScene.value; // rebuild accent on theme change
+        app.prayedChecks.length; // rebuild checks on toggle
+        final today = controller.todayPrayers.value;
+        final yesterday = controller.yesterdayPrayers.value;
+        final tomorrow = controller.tomorrowPrayers.value;
+        final next = controller.nextPrayer.value;
+        if (today == null ||
+            yesterday == null ||
+            tomorrow == null ||
+            next == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final accent = sceneAccent();
+        final hijri = HijriCalendar.fromDate(now);
+        final dateText = DateFormat(
+          'EEEE, d MMMM',
+          bn ? 'bn' : 'en',
+        ).format(now);
+        final hijriText = bn
+            ? '${PrayerService.toBanglaDigits(hijri.hDay.toString())} '
+                  '${hijriMonthsBn[hijri.hMonth - 1]} '
+                  '${PrayerService.toBanglaDigits(hijri.hYear.toString())} হিজরি'
+            : '${hijri.hDay} ${hijri.getLongMonthName()} ${hijri.hYear} AH';
+        // Arc progress: through the current period towards next prayer.
+        final (currentWaqt, periodStart) = PrayerService.currentPeriod(
+          now,
+          yesterday,
+          today,
+        );
+        final periodSeconds = next.time.difference(periodStart).inSeconds;
+        final elapsedSeconds = now.difference(periodStart).inSeconds;
+        final fraction = periodSeconds <= 0
+            ? 0.0
+            : (elapsedSeconds / periodSeconds).clamp(0.0, 1.0);
+        final (
+          nextStart,
+          nextEnd,
+        ) = next.waqt == Waqt.fajr && next.time.day != now.day
+            ? (tomorrow.times[Waqt.fajr]!, tomorrow.times[Waqt.sunrise]!)
+            : PrayerService.waqtRange(next.waqt, today, tomorrow);
+        final (chashtStart, chashtEnd) = PrayerService.chashtWindow(today);
+        final chashtRunning =
+            !now.isBefore(chashtStart) && now.isBefore(chashtEnd);
+        final chashtUpcoming = now.isBefore(chashtStart);
+        final prayed = app.prayedCount(now);
+        String num(int v) =>
+            bn ? PrayerService.toBanglaDigits(v.toString()) : '$v';
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+          children: [
+            // Header: date, Hijri, location (no pin icon, v21).
+            Text(
+              bn ? PrayerService.toBanglaDigits(dateText) : dateText,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 23,
+                fontWeight: FontWeight.w800,
+                shadows: [Shadow(color: Colors.black54, blurRadius: 8)],
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              hijriText,
+              style: TextStyle(color: accent, fontWeight: FontWeight.w600),
+            ),
+            Text(
+              controller.locationLabel.value,
+              style: const TextStyle(color: Colors.white70),
+            ),
+            const SizedBox(height: 8),
+            // Next-prayer arc with countdown in the middle.
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final w = constraints.maxWidth;
+                final h = (w * 0.52).clamp(150.0, 215.0);
+                return SizedBox(
+                  height: h,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter: _ArcPainter(
+                            fraction: fraction,
+                            color: accent,
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 24,
+                        right: 24,
+                        bottom: 0,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'next_prayer'.tr,
+                              style: const TextStyle(color: Colors.white70),
+                            ),
+                            Text(
+                              waqtName(next.waqt),
+                              style: TextStyle(
+                                color: accent,
+                                fontSize: 40,
+                                height: 1.1,
+                                fontWeight: FontWeight.w900,
+                                shadows: const [
+                                  Shadow(color: Colors.black54, blurRadius: 10),
+                                ],
+                              ),
+                            ),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                fmtRange(nextStart, nextEnd, bn),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${'starts_in'.tr} ${_digital(controller.countdown.value, bn)}',
+                              style: const TextStyle(color: Colors.white70),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            if (chashtRunning || chashtUpcoming) ...[
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.wb_sunny_outlined, color: accent, size: 18),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      chashtRunning
+                          ? '${'chasht_running'.tr} · '
+                                '${_clock(chashtEnd, bn)} ${'chasht_until'.tr}'
+                          : '${'chasht_starts'.tr} ${_clock(chashtStart, bn)} · '
+                                '${_clock(chashtEnd, bn)} ${'chasht_until'.tr}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 16),
+            // Five-waqt range list with prayed check circles.
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.42),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+              ),
+              child: Column(
+                children: [
+                  for (final (i, w) in PrayerService.fiveWaqt.indexed) ...[
+                    if (i > 0)
+                      Divider(
+                        height: 1,
+                        indent: 18,
+                        endIndent: 18,
+                        color: Colors.white.withValues(alpha: 0.1),
+                      ),
+                    Builder(
+                      builder: (context) {
+                        final (start, end) = PrayerService.waqtRange(
+                          w,
+                          today,
+                          tomorrow,
+                        );
+                        final isCurrent =
+                            w == currentWaqt &&
+                            !now.isBefore(start) &&
+                            now.isBefore(end);
+                        final isChecked = app.isPrayed(now, w);
+                        final passed = end.isBefore(now) || end == now;
+                        final dim = passed && !isChecked;
+                        return Container(
+                          decoration: isCurrent
+                              ? BoxDecoration(
+                                  color: accent.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(14),
+                                )
+                              : null,
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  waqtName(w),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: dim ? Colors.white54 : Colors.white,
+                                    fontSize: 18,
+                                    fontWeight: isCurrent
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    fmtRange(start, end, bn),
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      color: dim
+                                          ? Colors.white54
+                                          : Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              InkWell(
+                                key: ValueKey('prayed_${w.name}'),
+                                customBorder: const CircleBorder(),
+                                onTap: () => app.togglePrayed(now, w),
+                                child: Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: isChecked
+                                        ? const Color(0xFF3FA45B)
+                                        : Colors.transparent,
+                                    border: Border.all(
+                                      color: isChecked
+                                          ? const Color(0xFF3FA45B)
+                                          : Colors.white38,
+                                      width: 1.6,
+                                    ),
+                                  ),
+                                  child: isChecked
+                                      ? const Icon(
+                                          Icons.check,
+                                          color: Colors.white,
+                                          size: 22,
+                                        )
+                                      : null,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            // Today's amal: prayed count + shortcuts to real screens.
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.42),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${'today_amal'.tr} · ${num(prayed)}/${num(5)}',
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _AmalShortcut(
+                          icon: Icons.menu_book,
+                          labelKey: 'quran',
+                          accent: accent,
+                          onTap: () => app.shellIndex.value = 2,
+                        ),
+                      ),
+                      Expanded(
+                        child: _AmalShortcut(
+                          icon: Icons.volunteer_activism,
+                          labelKey: 'dua',
+                          accent: accent,
+                          onTap: () => Get.to(() => const DuaView()),
+                        ),
+                      ),
+                      Expanded(
+                        child: _AmalShortcut(
+                          icon: Icons.favorite_border,
+                          labelKey: 'tasbih',
+                          accent: accent,
+                          onTap: () => Get.to(() => const TasbihView()),
+                        ),
+                      ),
+                      Expanded(
+                        child: _AmalShortcut(
+                          icon: Icons.eco_outlined,
+                          labelKey: 'important_amal',
+                          accent: accent,
+                          onTap: () => Get.to(() => const ImportantAmalView()),
+                        ),
+                      ),
+                      Expanded(
+                        child: _AmalShortcut(
+                          icon: Icons.wb_sunny_outlined,
+                          labelKey: 'hadith',
+                          accent: accent,
+                          onTap: () => Get.to(() => const HadithView()),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      }),
+    );
+  }
+}
+
+class _AmalShortcut extends StatelessWidget {
+  const _AmalShortcut({
+    required this.icon,
+    required this.labelKey,
+    required this.accent,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String labelKey;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      customBorder: const CircleBorder(),
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Obx(
-            () => Text(
-              c.locationLabel,
-              style: Theme.of(context).textTheme.titleMedium,
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: accent.withValues(alpha: 0.55)),
+              color: accent.withValues(alpha: 0.12),
+            ),
+            child: Icon(icon, color: accent, size: 25),
+          ),
+          const SizedBox(height: 5),
+          SizedBox(
+            width: 58,
+            child: Text(
+              labelKey.tr,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70, fontSize: 11),
             ),
           ),
-          const SizedBox(height: 12),
-          const PrayerList(glass: true),
         ],
       ),
     );

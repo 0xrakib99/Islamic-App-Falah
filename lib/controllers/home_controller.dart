@@ -53,7 +53,9 @@ class HomeController extends GetxController {
   /// Mirrors the language setting so Obx sections rebuild on change.
   final bangla = true.obs;
 
-  DayPrayers? _tomorrowPrayers;
+  /// Yesterday/tomorrow times, for Isha range + pre-Fajr arc progress.
+  final yesterdayPrayers = Rxn<DayPrayers>();
+  final tomorrowPrayers = Rxn<DayPrayers>();
   Timer? _timer;
   final List<Worker> _workers = [];
 
@@ -97,7 +99,12 @@ class HomeController extends GetxController {
       lat: app.lat,
       lng: app.lng,
     );
-    _tomorrowPrayers = PrayerService.calculate(
+    yesterdayPrayers.value = PrayerService.calculate(
+      date: now.value.subtract(const Duration(days: 1)),
+      lat: app.lat,
+      lng: app.lng,
+    );
+    tomorrowPrayers.value = PrayerService.calculate(
       date: now.value.add(const Duration(days: 1)),
       lat: app.lat,
       lng: app.lng,
@@ -120,7 +127,7 @@ class HomeController extends GetxController {
 
   void _updateNext() {
     final today = todayPrayers.value;
-    final tomorrow = _tomorrowPrayers;
+    final tomorrow = tomorrowPrayers.value;
     if (today == null || tomorrow == null) return;
     final next = PrayerService.nextPrayer(now.value, today, tomorrow);
     nextPrayer.value = next;

@@ -39,6 +39,60 @@ class PrayerService {
     });
   }
 
+  /// The five daily prayers in order (sunrise excluded).
+  static const fiveWaqt = [
+    Waqt.fajr,
+    Waqt.dhuhr,
+    Waqt.asr,
+    Waqt.maghrib,
+    Waqt.isha,
+  ];
+
+  /// Start–end range of [w] on [today]: the end is when the next
+  /// period begins (Fajr ends at sunrise, Isha ends at tomorrow's Fajr).
+  static (DateTime, DateTime) waqtRange(
+    Waqt w,
+    DayPrayers today,
+    DayPrayers tomorrow,
+  ) {
+    final start = today.times[w]!;
+    final end = switch (w) {
+      Waqt.fajr => today.times[Waqt.sunrise]!,
+      Waqt.sunrise => today.times[Waqt.dhuhr]!,
+      Waqt.dhuhr => today.times[Waqt.asr]!,
+      Waqt.asr => today.times[Waqt.maghrib]!,
+      Waqt.maghrib => today.times[Waqt.isha]!,
+      Waqt.isha => tomorrow.times[Waqt.fajr]!,
+    };
+    return (start, end);
+  }
+
+  /// The waqt period [now] falls in and when it started. Before Fajr
+  /// that is yesterday's Isha; between sunrise and Dhuhr it is Fajr's
+  /// period having ended, reported as sunrise so callers can show the
+  /// next prayer (Dhuhr) counting down from sunrise.
+  static (Waqt, DateTime) currentPeriod(
+    DateTime now,
+    DayPrayers yesterday,
+    DayPrayers today,
+  ) {
+    if (now.isBefore(today.times[Waqt.fajr]!)) {
+      return (Waqt.isha, yesterday.times[Waqt.isha]!);
+    }
+    var current = Waqt.fajr;
+    for (final w in Waqt.values) {
+      if (!today.times[w]!.isAfter(now)) current = w;
+    }
+    return (current, today.times[current]!);
+  }
+
+  /// Chasht (Duha) window: shortly after sunrise until just before
+  /// Dhuhr (zawal). Returns (start, end).
+  static (DateTime, DateTime) chashtWindow(DayPrayers today) => (
+    today.times[Waqt.sunrise]!.add(const Duration(minutes: 15)),
+    today.times[Waqt.dhuhr]!.subtract(const Duration(minutes: 6)),
+  );
+
   /// Next of the 5 prayers (sunrise is not a prayer, excluded).
   static NextPrayer nextPrayer(
     DateTime now,
