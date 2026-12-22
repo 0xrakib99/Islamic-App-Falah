@@ -97,7 +97,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(HomeScenePickerView), findsNothing);
 
-    // Quran tab: plain dark, NO animated theme, white text; palette+gear stay.
+    // Quran tab (v29): cream reference design, NO animated theme,
+    // top icon tabs instead of the glass AppBar.
     // (v24: menu_book also appears in Home's amal row — tap the nav one.)
     await tester.tap(
       find.descendant(
@@ -109,8 +110,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(QuranView), findsOneWidget);
     expect(find.byType(AnimatedHomeBackground), findsNothing);
-    expect(find.byType(PremiumAppBar), findsOneWidget);
-    expect(find.byIcon(Icons.palette), findsOneWidget);
+    expect(find.byType(PremiumAppBar), findsNothing);
+    expect(find.text('লাস্ট রিড'), findsOneWidget);
+    expect(find.text('অডিও'), findsOneWidget);
     expect(find.byIcon(Icons.settings), findsOneWidget);
     final quranScaffold = tester.widget<Scaffold>(
       find
@@ -120,7 +122,7 @@ void main() {
           )
           .first,
     );
-    expect(quranScaffold.backgroundColor, const Color(0xFF101613));
+    expect(quranScaffold.backgroundColor, const Color(0xFFF4EAD2));
     expect(tester.takeException(), isNull);
 
     // More tab + pushed Dua screen keep the theme.

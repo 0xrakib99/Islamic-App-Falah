@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:get/get.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:intl/intl.dart';
@@ -331,6 +332,40 @@ class QuranData {
   }
 }
 
+/// Juz (para) start positions: (surah, ayah) for juz 1..30.
+const juzStarts = <(int, int)>[
+  (1, 1),
+  (2, 142),
+  (2, 253),
+  (3, 93),
+  (4, 24),
+  (4, 148),
+  (5, 82),
+  (6, 111),
+  (7, 88),
+  (8, 41),
+  (9, 93),
+  (11, 6),
+  (12, 53),
+  (15, 1),
+  (17, 1),
+  (18, 75),
+  (21, 1),
+  (23, 1),
+  (25, 21),
+  (27, 56),
+  (29, 46),
+  (33, 31),
+  (36, 28),
+  (39, 32),
+  (41, 47),
+  (46, 1),
+  (51, 31),
+  (58, 1),
+  (67, 1),
+  (78, 1),
+];
+
 class QuranView extends StatefulWidget {
   const QuranView({super.key});
   @override
@@ -338,102 +373,476 @@ class QuranView extends StatefulWidget {
 }
 
 class _QuranViewState extends State<QuranView> {
+  static const _cream = Color(0xFFF4EAD2);
+  static const _creamDeep = Color(0xFFE7D9B8);
+  static const _ink = Color(0xFF241C10);
+
   String query = '';
+  // 0 last read (action), 1 search/list, 2 audio, 3 settings.
+  int tab = 1;
+  final _searchFocus = FocusNode();
+  final _tts = FlutterTts();
+  int? _playingSurah;
+  int _playToken = 0;
+
+  @override
+  void dispose() {
+    _playToken++;
+    _tts.stop();
+    _searchFocus.dispose();
+    super.dispose();
+  }
+
+  String _digits(String v, bool bn) => bn ? PrayerService.toBanglaDigits(v) : v;
+
+  void _msg(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(text), duration: const Duration(seconds: 3)),
+    );
+  }
+
+  Future<void> _openLastRead(AppController c) async {
+    if (!c.hasLastRead.value) {
+      _msg(
+        c.bangla.value
+            ? 'এখনো কোনো আয়াত পড়া হয়নি। একটি সূরা খুলে আয়াতে tap করুন।'
+            : 'Nothing read yet. Open a surah and tap an ayah.',
+      );
+      return;
+    }
+    final meta = surahMetas[(c.lastSurah.value - 1).clamp(0, 113)];
+    await QuranData.openReader(meta, ayah: c.lastAyah.value);
+  }
+
+  Future<void> _stopAudio() async {
+    _playToken++;
+    if (mounted) setState(() => _playingSurah = null);
+    try {
+      await _tts.stop();
+    } catch (_) {}
+  }
+
+  /// Real device text-to-speech recitation (Arabic). No bundled audio
+  /// exists in the app, so this uses the phone/browser Arabic voice;
+  /// if none is installed the user is told honestly instead of a
+  /// fake success.
+  Future<void> _playSurah(AppController c, int number) async {
+    if (_playingSurah == number) {
+      await _stopAudio();
+      return;
+    }
+    final token = ++_playToken;
+    setState(() => _playingSurah = number);
+    try {
+      final available =
+          await _tts.isLanguageAvailable('ar-SA') == true ||
+          await _tts.isLanguageAvailable('ar') == true;
+      if (!available) {
+        if (mounted) setState(() => _playingSurah = null);
+        _msg(
+          c.bangla.value
+              ? 'এই ডিভাইসে আরবি voice নেই। ফোনের Settings থেকে Arabic text-to-speech voice যোগ করুন।'
+              : 'No Arabic voice on this device. Add an Arabic text-to-speech voice in device Settings.',
+        );
+        return;
+      }
+      await _tts.setLanguage('ar-SA');
+      await _tts.setSpeechRate(c.audioSpeed.value);
+      await _tts.awaitSpeakCompletion(true);
+      var current = number;
+      while (token == _playToken && current <= 114) {
+        if (mounted) setState(() => _playingSurah = current);
+        final surahs = await QuranData.load();
+        for (final ayah in surahs[current - 1].ayahs) {
+          if (token != _playToken) return;
+          await _tts.speak(ayah[0]);
+        }
+        if (!c.audioAutoplayNext.value) break;
+        current++;
+      }
+    } catch (_) {
+      if (token == _playToken) {
+        _msg(
+          c.bangla.value
+              ? 'অডিও চালানো যায়নি। ডিভাইসের Arabic voice যাচাই করুন।'
+              : 'Audio could not play. Check the device Arabic voice.',
+        );
+      }
+    } finally {
+      if (token == _playToken && mounted) {
+        setState(() => _playingSurah = null);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = Get.find<AppController>();
-    // Quran: no animated theme, plain dark background, white text.
-    return ThemedScaffold(
-      plain: true,
-      appBar: PremiumAppBar(
-        plain: true,
-        title: Obx(() {
-          Get.find<AppController>().bangla.value;
-          return Text('quran'.tr);
-        }),
-        actions: const [SettingsActionButton(plain: true)],
-      ),
-      // Instant list from bundled metadata: no FutureBuilder, no
-      // progress spinner, no waiting for the 5.8 MB ayah parse (v18).
-      body: Obx(() {
-        final bn = c.bangla.value;
-        final q = query.trim().toLowerCase();
-        String norm(String v) =>
-            v.toLowerCase().replaceAll(RegExp(r"[-'\s]"), '');
-        String nameBnOf(SurahMeta s) => surahNamesBn[s.number - 1];
-        final filtered = surahMetas
-            .where(
-              (s) =>
-                  q.isEmpty ||
-                  s.nameEn.toLowerCase().contains(q) ||
-                  norm(s.nameEn).contains(norm(q)) ||
-                  nameBnOf(s).contains(query.trim()) ||
-                  norm(nameBnOf(s)).contains(norm(query.trim())) ||
-                  s.number.toString() == q ||
-                  s.nameAr.contains(query.trim()),
-            )
-            .toList();
-        final last =
-            surahMetas[(c.lastSurah.value - 1).clamp(0, surahMetas.length - 1)];
-        return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: TextField(
-                decoration: InputDecoration(
-                  hintText: 'search_surah'.tr,
-                  prefixIcon: const Icon(Icons.search),
-                  border: const OutlineInputBorder(),
+    // Cream/beige Quran screen like Rakib's reference (v29): top icon
+    // tabs (last read, search, audio, settings), search bar, surah
+    // rows with favorite hearts and a juz rail.
+    return Scaffold(
+      backgroundColor: _cream,
+      body: SafeArea(
+        child: Obx(() {
+          final bn = c.bangla.value;
+          final favs = c.favSurahs.toSet();
+          final fontSize = c.quranFontSize.value;
+          final showBnPron = c.showBnPronunciation.value;
+          final showEnTranslit = c.showEnTransliteration.value;
+          final showTransl = c.showTranslation.value;
+          final speed = c.audioSpeed.value;
+          final autoplay = c.audioAutoplayNext.value;
+          String norm(String v) =>
+              v.toLowerCase().replaceAll(RegExp(r"[-'\s]"), '');
+          final qRaw = query.trim();
+          final q = qRaw
+              .replaceAllMapped(
+                RegExp(r'[০-৯]'),
+                (m) => '${'০১২৩৪৫৬৭৮৯'.indexOf(m[0]!)}',
+              )
+              .toLowerCase();
+          final filtered = surahMetas.where((s) {
+            final nameBn = surahNamesBn[s.number - 1];
+            return q.isEmpty ||
+                s.nameEn.toLowerCase().contains(q) ||
+                norm(s.nameEn).contains(norm(q)) ||
+                nameBn.contains(qRaw) ||
+                norm(nameBn).contains(norm(qRaw)) ||
+                s.number.toString() == q ||
+                s.nameAr.contains(qRaw);
+          }).toList();
+
+          Widget topTab(int i, IconData icon, String label) {
+            final selected = tab == i;
+            return Expanded(
+              child: InkWell(
+                key: ValueKey('quran-tab-$i'),
+                onTap: () {
+                  if (i == 0) {
+                    _openLastRead(c);
+                    return;
+                  }
+                  setState(() => tab = i);
+                  if (i == 1) {
+                    WidgetsBinding.instance.addPostFrameCallback(
+                      (_) => _searchFocus.requestFocus(),
+                    );
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Column(
+                    children: [
+                      Icon(icon, color: _ink, size: 26),
+                      const SizedBox(height: 4),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          color: _ink,
+                          fontSize: 13,
+                          fontWeight: selected
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
+                        height: 3,
+                        width: 44,
+                        color: selected ? _ink : Colors.transparent,
+                      ),
+                    ],
+                  ),
                 ),
-                onChanged: (v) => setState(() => query = v),
               ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.bookmark, color: Colors.white),
-              title: Text(
-                '${'last_read'.tr}: সূরা ${nameBnOf(last)} (${last.nameEn}) '
-                '(${bn ? PrayerService.toBanglaDigits('${c.lastSurah.value}:${c.lastAyah.value}') : '${c.lastSurah.value}:${c.lastAyah.value}'})',
-              ),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-              onTap: () => QuranData.openReader(last),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: ListView.builder(
-                itemCount: filtered.length,
-                itemBuilder: (context, i) {
-                  final s = filtered[i];
-                  return ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: Colors.white.withValues(alpha: 0.12),
+            );
+          }
+
+          Widget surahRow(SurahMeta s) {
+            final nameBn = surahNamesBn[s.number - 1];
+            final fav = favs.contains(s.number);
+            final playing = _playingSurah == s.number;
+            return InkWell(
+              onTap: () => QuranData.openReader(s),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: const BoxDecoration(
+                  border: Border(bottom: BorderSide(color: Color(0xFFD8C69A))),
+                ),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 34,
                       child: Text(
-                        bn
-                            ? PrayerService.toBanglaDigits('${s.number}')
-                            : '${s.number}',
-                        style: const TextStyle(color: Colors.white),
+                        _digits('${s.number}', bn),
+                        style: const TextStyle(
+                          color: _ink,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                    title: Text(
-                      bn
-                          ? 'সূরা ${nameBnOf(s)} (${s.nameEn})'
-                          : '${s.nameEn} (সূরা ${nameBnOf(s)})',
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            bn ? nameBn : s.nameEn,
+                            style: const TextStyle(
+                              color: _ink,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              Icon(
+                                s.revelation == 'Meccan'
+                                    ? Icons.mosque
+                                    : Icons.location_city,
+                                size: 15,
+                                color: _ink,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  '${_digits('${s.ayahCount}', bn)}'
+                                  '${bn ? ' • ${s.nameEn}' : ' • $nameBn'}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFF5A4A2E),
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                    subtitle: Text(
-                      '${s.meaning} \u2022 ${s.revelation == 'Meccan' ? 'meccan'.tr : 'medinan'.tr} \u2022 '
-                      '${bn ? PrayerService.toBanglaDigits('${s.ayahCount}') : s.ayahCount} ${'ayahs'.tr}',
+                    if (tab == 2)
+                      IconButton(
+                        key: ValueKey('quran-play-${s.number}'),
+                        icon: Icon(
+                          playing ? Icons.stop_circle : Icons.play_circle_fill,
+                          color: _ink,
+                          size: 30,
+                        ),
+                        onPressed: () => _playSurah(c, s.number),
+                      ),
+                    IconButton(
+                      key: ValueKey('quran-fav-${s.number}'),
+                      icon: Icon(
+                        fav ? Icons.favorite : Icons.favorite_border,
+                        color: _ink,
+                        size: 26,
+                      ),
+                      onPressed: () => c.toggleFavSurah(s.number),
                     ),
-                    trailing: Text(
-                      s.nameAr,
-                      style: const TextStyle(fontSize: 20, color: Colors.white),
-                    ),
-                    onTap: () => QuranData.openReader(s),
-                  );
-                },
+                  ],
+                ),
               ),
-            ),
-          ],
-        );
-      }),
+            );
+          }
+
+          return Column(
+            children: [
+              Row(
+                children: [
+                  topTab(0, Icons.menu_book, bn ? 'লাস্ট রিড' : 'Last read'),
+                  topTab(1, Icons.search, bn ? 'সার্চ' : 'Search'),
+                  topTab(2, Icons.library_music, bn ? 'অডিও' : 'Audio'),
+                  topTab(3, Icons.settings, bn ? 'সেটিংস' : 'Settings'),
+                ],
+              ),
+              const Divider(height: 1, color: Color(0xFFC9B37E)),
+              if (tab == 3)
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      Text(
+                        bn ? 'কুরআন সেটিংস' : 'Quran settings',
+                        style: const TextStyle(
+                          color: _ink,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        '${'font_size'.tr}: ${_digits('${fontSize.round()}', bn)}',
+                        style: const TextStyle(color: _ink),
+                      ),
+                      Slider(
+                        value: fontSize,
+                        min: 18,
+                        max: 42,
+                        divisions: 12,
+                        activeColor: _ink,
+                        onChanged: c.setQuranFontSize,
+                      ),
+                      SwitchListTile(
+                        title: Text(
+                          'show_bn_pronunciation'.tr,
+                          style: const TextStyle(color: _ink),
+                        ),
+                        value: showBnPron,
+                        onChanged: c.setShowBnPronunciation,
+                      ),
+                      SwitchListTile(
+                        title: Text(
+                          'show_en_transliteration'.tr,
+                          style: const TextStyle(color: _ink),
+                        ),
+                        value: showEnTranslit,
+                        onChanged: c.setShowEnTransliteration,
+                      ),
+                      SwitchListTile(
+                        title: Text(
+                          'show_translation'.tr,
+                          style: const TextStyle(color: _ink),
+                        ),
+                        value: showTransl,
+                        onChanged: c.setShowTranslation,
+                      ),
+                      const Divider(color: Color(0xFFC9B37E)),
+                      Text(
+                        bn ? 'অডিও গতি' : 'Audio speed',
+                        style: const TextStyle(color: _ink),
+                      ),
+                      Slider(
+                        value: speed,
+                        min: 0.3,
+                        max: 0.7,
+                        divisions: 8,
+                        activeColor: _ink,
+                        onChanged: c.setAudioSpeed,
+                      ),
+                      SwitchListTile(
+                        title: Text(
+                          bn
+                              ? 'পরের সূরা নিজে থেকে চলবে'
+                              : 'Autoplay next surah',
+                          style: const TextStyle(color: _ink),
+                        ),
+                        value: autoplay,
+                        onChanged: c.setAudioAutoplayNext,
+                      ),
+                    ],
+                  ),
+                )
+              else ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                  child: TextField(
+                    focusNode: _searchFocus,
+                    style: const TextStyle(color: _ink),
+                    decoration: InputDecoration(
+                      hintText: bn ? 'সার্চ করুন' : 'Search',
+                      hintStyle: const TextStyle(color: Color(0xFF7A6A4A)),
+                      filled: true,
+                      fillColor: _creamDeep,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: BorderSide.none,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 12,
+                      ),
+                    ),
+                    onChanged: (v) => setState(() => query = v),
+                  ),
+                ),
+                if (tab == 2)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        bn
+                            ? 'ডিভাইসের আরবি voice দিয়ে তিলাওয়াত শুনুন'
+                            : 'Listen with the device Arabic voice',
+                        style: const TextStyle(
+                          color: Color(0xFF5A4A2E),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: filtered.isEmpty
+                            ? Center(
+                                child: Text(
+                                  bn
+                                      ? 'কোনো সূরা পাওয়া যায়নি'
+                                      : 'No surah found',
+                                  style: const TextStyle(color: _ink),
+                                ),
+                              )
+                            : ListView.builder(
+                                key: const ValueKey('quran-surah-list'),
+                                itemCount: filtered.length,
+                                itemBuilder: (context, i) =>
+                                    surahRow(filtered[i]),
+                              ),
+                      ),
+                      Container(
+                        width: 46,
+                        decoration: const BoxDecoration(
+                          border: Border(
+                            left: BorderSide(color: Color(0xFFD8C69A)),
+                          ),
+                        ),
+                        child: ListView.builder(
+                          key: const ValueKey('quran-juz-rail'),
+                          itemCount: 30,
+                          itemBuilder: (context, i) {
+                            final (surahNo, ayahNo) = juzStarts[i];
+                            return InkWell(
+                              key: ValueKey('quran-juz-${i + 1}'),
+                              onTap: () => QuranData.openReader(
+                                surahMetas[surahNo - 1],
+                                ayah: ayahNo,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                child: Text(
+                                  _digits('${i + 1}', bn),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: _ink,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          );
+        }),
+      ),
     );
   }
 }

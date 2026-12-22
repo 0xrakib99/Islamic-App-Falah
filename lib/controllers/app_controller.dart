@@ -51,6 +51,10 @@ class AppController extends GetxController {
   final showTranslation = true.obs;
   final lastSurah = 1.obs;
   final lastAyah = 1.obs;
+  final hasLastRead = false.obs;
+  final favSurahs = <int>{}.obs;
+  final audioSpeed = 0.45.obs;
+  final audioAutoplayNext = true.obs;
 
   /// Prayed check marks, key 'yyyy-MM-dd_waqt' (Prayer screen, v22).
   final prayedChecks = <String, bool>{}.obs;
@@ -156,6 +160,16 @@ class AppController extends GetxController {
     showTranslation.value = _prefs.getBool('showTransl') ?? true;
     lastSurah.value = _prefs.getInt('lastSurah') ?? 1;
     lastAyah.value = _prefs.getInt('lastAyah') ?? 1;
+    hasLastRead.value =
+        _prefs.getBool('hasLastRead') ??
+        (lastSurah.value != 1 || lastAyah.value != 1);
+    favSurahs.addAll(
+      (_prefs.getStringList('favSurahs') ?? [])
+          .map(int.tryParse)
+          .whereType<int>(),
+    );
+    audioSpeed.value = (_prefs.getDouble('audioSpeed') ?? 0.45).clamp(0.3, 0.7);
+    audioAutoplayNext.value = _prefs.getBool('audioAutoplayNext') ?? true;
     tasbihTarget.value = _prefs.getInt('tasbihTarget') ?? 33;
     for (final k in _prefs.getKeys().where((k) => k.startsWith('tasbih_'))) {
       tasbihCounts[k.substring(7)] = _prefs.getInt(k) ?? 0;
@@ -506,8 +520,30 @@ class AppController extends GetxController {
   Future<void> saveLastRead(int surah, int ayah) async {
     lastSurah.value = surah;
     lastAyah.value = ayah;
+    hasLastRead.value = true;
     await _prefs.setInt('lastSurah', surah);
     await _prefs.setInt('lastAyah', ayah);
+    await _prefs.setBool('hasLastRead', true);
+  }
+
+  Future<void> toggleFavSurah(int number) async {
+    favSurahs.contains(number)
+        ? favSurahs.remove(number)
+        : favSurahs.add(number);
+    await _prefs.setStringList(
+      'favSurahs',
+      favSurahs.map((e) => '$e').toList(),
+    );
+  }
+
+  Future<void> setAudioSpeed(double v) async {
+    audioSpeed.value = v.clamp(0.3, 0.7);
+    await _prefs.setDouble('audioSpeed', audioSpeed.value);
+  }
+
+  Future<void> setAudioAutoplayNext(bool v) async {
+    audioAutoplayNext.value = v;
+    await _prefs.setBool('audioAutoplayNext', v);
   }
 
   // ---- Phase 8: tasbih ----

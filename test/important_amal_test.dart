@@ -51,7 +51,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('সূরা আল-ফাতিহা'), findsWidgets);
+    expect(find.textContaining('আল-ফাতিহা'), findsWidgets);
     expect(find.textContaining('Al-Faatiha'), findsWidgets);
     // Ayatul Kursi moved to More > Important Amal: no shortcut here.
     expect(find.text('আয়াতুল কুরসী'), findsNothing);
@@ -61,7 +61,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('সূরা আল-কাহফ'), findsWidgets);
+    expect(find.textContaining('আল-কাহফ'), findsWidgets);
     expect(find.textContaining('Al-Kahf'), findsWidgets);
     await cleanup(tester);
   });
