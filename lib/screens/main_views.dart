@@ -510,25 +510,35 @@ class PrayerSection extends GetView<HomeController> {
                         ),
                         child: Row(
                           children: [
+                            // v27 (Rakib, "suja koro"): fixed name/time
+                            // widths. A loose Flexible around the time
+                            // left a different amount of unused space
+                            // per row, so the check circles did not
+                            // form one straight column.
                             SizedBox(
-                              width: 92,
-                              child: Text(
-                                waqtName(w),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: dim ? Colors.white54 : Colors.white,
-                                  fontSize: 18,
-                                  fontWeight: isCurrent
-                                      ? FontWeight.w800
-                                      : FontWeight.w600,
+                              width: 76,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  waqtName(w),
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: dim ? Colors.white54 : Colors.white,
+                                    fontSize: 18,
+                                    fontWeight: isCurrent
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                  ),
                                 ),
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Flexible(
+                            SizedBox(
+                              width: 112,
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
                                 child: Text(
                                   fmtRange(start, end, bn),
                                   maxLines: 1,
@@ -540,11 +550,10 @@ class PrayerSection extends GetView<HomeController> {
                                 ),
                               ),
                             ),
-                            // v26 (Rakib): check circle stays at the
-                            // far right edge; Spacer gives the large
-                            // gap after the time range on any width.
+                            // Check circle at the far right edge;
+                            // Spacer gives the large gap after time.
                             const Spacer(),
-                            const SizedBox(width: 16),
+                            const SizedBox(width: 8),
                             InkWell(
                               key: ValueKey('prayed_${w.name}'),
                               customBorder: const CircleBorder(),

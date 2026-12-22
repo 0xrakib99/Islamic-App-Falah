@@ -12,7 +12,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// v22: Prayer screen in the reference design — arc countdown, waqt
 /// start–end ranges, prayed check circles persisted per date, amal row.
 void main() {
-
   // Dhaka, 22 Dec 2026.
   DayPrayers calc(int day) => PrayerService.calculate(
     date: DateTime(2026, 12, day),
@@ -54,9 +53,7 @@ void main() {
       Waqt.isha,
     );
     // Mid-morning: sunrise period (next prayer Dhuhr).
-    final midMorning = today.times[Waqt.sunrise]!.add(
-      const Duration(hours: 2),
-    );
+    final midMorning = today.times[Waqt.sunrise]!.add(const Duration(hours: 2));
     expect(
       PrayerService.currentPeriod(midMorning, yesterday, today).$1,
       Waqt.sunrise,
@@ -71,7 +68,9 @@ void main() {
     expect(midMorning.isBefore(chashtEnd), isTrue);
   });
 
-  testWidgets('prayed checks persist per date in SharedPreferences', (tester) async {
+  testWidgets('prayed checks persist per date in SharedPreferences', (
+    tester,
+  ) async {
     Get.testMode = true;
     SharedPreferences.setMockInitialValues({});
     final app = AppController();
@@ -146,6 +145,22 @@ void main() {
       // Five waqt rows with check circles; no GPS pin.
       for (final w in PrayerService.fiveWaqt) {
         expect(find.byKey(ValueKey('prayed_${w.name}')), findsOneWidget);
+      }
+      // v27 (Rakib, "suja koro"): all five check circles form one
+      // straight column at the far right, highlighted row included.
+      final centers = [
+        for (final w in PrayerService.fiveWaqt)
+          tester.getCenter(find.byKey(ValueKey('prayed_${w.name}'))),
+      ];
+      for (final c in centers.skip(1)) {
+        expect(c.dx, closeTo(centers.first.dx, 0.01));
+      }
+      final sizes = [
+        for (final w in PrayerService.fiveWaqt)
+          tester.getSize(find.byKey(ValueKey('prayed_${w.name}'))),
+      ];
+      for (final sz in sizes.skip(1)) {
+        expect(sz, sizes.first);
       }
       expect(find.byIcon(Icons.place), findsNothing);
       // Amal row starts at ০/৫.
