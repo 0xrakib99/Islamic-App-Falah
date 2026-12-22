@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:falah/data/bd_locations.dart';
+import 'package:falah/controllers/aj_controller.dart';
 import 'package:falah/data/islamic_data.dart';
 import 'package:falah/services/notification_service.dart';
 import 'package:falah/services/prayer_service.dart';
@@ -328,7 +330,7 @@ class AppController extends GetxController {
         sound: notifSound.value,
         vibration: notifVibration.value,
         waqtName: (w) => w.name.tr,
-        extras: _fridayReminders(),
+        extras: [..._fridayReminders(), ..._customReminders()],
         formatTime: (t) {
           final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
           final m = t.minute.toString().padLeft(2, '0');
@@ -339,6 +341,31 @@ class AppController extends GetxController {
       );
     } catch (_) {
       scheduledCount.value = 0;
+    }
+  }
+
+  List<ExtraReminder> _customReminders() {
+    if (!notifEnabled.value) return const [];
+    try {
+      if (!Hive.isBoxOpen('reminderBox')) return const [];
+      final raw = Hive.box<dynamic>('reminderBox').get('custom');
+      if (raw is! List) return const [];
+      final reminders = raw
+          .whereType<Map>()
+          .map((e) => e.map((k, v) => MapEntry('$k', v)))
+          .toList();
+      return AjController.planCustomReminders(reminders, DateTime.now())
+          .map(
+            (r) => ExtraReminder(
+              id: r.id,
+              time: r.time,
+              title: r.title,
+              body: bangla.value ? 'Falah reminder' : 'Falah reminder',
+            ),
+          )
+          .toList();
+    } catch (_) {
+      return const [];
     }
   }
 

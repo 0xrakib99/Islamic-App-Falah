@@ -11,6 +11,7 @@ import 'package:falah/data/bd_locations.dart';
 import 'package:falah/controllers/home_controller.dart';
 import 'package:falah/widgets/home_scenes.dart';
 import 'package:falah/widgets/premium_theme.dart';
+import 'package:falah/screens/aj_views.dart';
 import 'package:falah/screens/feature_views.dart';
 import 'package:falah/services/calendar_service.dart';
 import 'package:falah/services/prayer_service.dart';
@@ -323,6 +324,7 @@ class HomeView extends GetView<HomeController> {
             );
           }),
           const SizedBox(height: 16),
+          const HomeExtras(),
           // Next prayer card: name, time and live countdown.
           Obx(() {
             final next = controller.nextPrayer.value;
@@ -1040,6 +1042,28 @@ class SettingsView extends StatelessWidget {
               onChanged: c.setDark,
             ),
             const Divider(height: 32),
+            ListTile(
+              leading: const Icon(Icons.person),
+              title: Text('profile'.tr),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Get.to(() => const ProfileView()),
+            ),
+            ListTile(
+              leading: const Icon(Icons.alarm_add),
+              title: Text('custom_reminder'.tr),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Get.to(() => const CustomReminderView()),
+            ),
+            ListTile(
+              leading: const Icon(Icons.replay),
+              title: Text('replay_onboarding'.tr),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () async {
+                await ajController().replayOnboarding();
+                Get.back();
+              },
+            ),
+            const SizedBox(height: 16),
             Text('about'.tr, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
             Card(

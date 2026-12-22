@@ -81,3 +81,12 @@ The 15 animated themes (Settings -> App theme / background) apply to
 every screen; the premium glass AppBar and bottom-navigation colours
 follow the selected theme's accent.
 
+
+## আজ শুক্রবার gap features (v23)
+
+Onboarding, home greeting/Friday countdown/daily hadith/quick actions,
+Friday sunnah checklist + durood counter/collection, Kahf progress,
+dua/hadith copy+share, custom tasbih + history, Amal Tracker with
+weekly/monthly stats + Friday journal, Learning articles + quiz,
+custom reminders, Friday greeting card maker (save/share image),
+Profile. New data in Hive boxes; existing data untouched.

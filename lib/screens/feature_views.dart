@@ -16,6 +16,7 @@ import 'package:falah/data/surah_meta.dart';
 import 'package:falah/services/calendar_service.dart';
 import 'package:falah/services/prayer_service.dart';
 import 'package:falah/widgets/premium_theme.dart';
+import 'package:falah/screens/aj_views.dart';
 import 'package:falah/screens/main_views.dart'
     show green, gold, SettingsActionButton;
 
@@ -100,6 +101,7 @@ class FridayView extends StatelessWidget {
                   ),
                 ),
             ],
+            const FridayExtras(),
           ],
         );
       }),
@@ -533,6 +535,26 @@ class _SurahReaderState extends State<SurahReader> {
                     style: const TextStyle(color: Colors.white70),
                     textAlign: TextAlign.center,
                   ),
+                  if (s.number == 18 && !ranged)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Column(
+                        children: [
+                          Text(
+                            '${'kahf_progress'.tr}: '
+                            '${c.lastSurah.value == 18 ? c.lastAyah.value : 0}/110',
+                            style: const TextStyle(color: Colors.white70),
+                          ),
+                          const SizedBox(height: 6),
+                          LinearProgressIndicator(
+                            value: c.lastSurah.value == 18
+                                ? (c.lastAyah.value / 110).clamp(0, 1)
+                                : 0,
+                            color: gold,
+                          ),
+                        ],
+                      ),
+                    ),
                   if (s.number != 9)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 10),
@@ -963,6 +985,12 @@ class _DuaViewState extends State<DuaView> {
                                 ),
                                 const SizedBox(height: 6),
                                 Text(bn ? d.meaningBn : d.meaningEn),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: copyShareButtons(
+                                    '${bn ? d.titleBn : d.titleEn}\n${d.arabic}\n${d.transliteration}\n${bn ? d.meaningBn : d.meaningEn}',
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -1069,9 +1097,18 @@ class _HadithViewState extends State<HadithView> {
                             style: const TextStyle(fontSize: 16, height: 1.5),
                           ),
                           const SizedBox(height: 8),
-                          Text(
-                            '— ${h.source}',
-                            style: const TextStyle(color: gold),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '— ${h.source}',
+                                  style: const TextStyle(color: gold),
+                                ),
+                              ),
+                              copyShareButtons(
+                                '${bn ? h.textBn : h.textEn}\n— ${h.source}',
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -1218,10 +1255,20 @@ class _TasbihViewState extends State<TasbihView> {
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
-              onPressed: () => c.resetTasbih(selected),
+              onPressed: () async {
+                final n = c.tasbihCount(selected);
+                if (n > 0) {
+                  await ajController().logTasbihHistory(
+                    bn ? item.$2 : item.$3,
+                    n,
+                  );
+                }
+                await c.resetTasbih(selected);
+              },
               icon: const Icon(Icons.restart_alt),
               label: Text('reset'.tr),
             ),
+            const TasbihExtras(),
           ],
         );
       }),
@@ -1893,6 +1940,26 @@ class MoreView extends StatelessWidget {
         'hijri_calendar_sub',
         const HijriView(),
       ),
+      (
+        Icons.track_changes,
+        'amal_tracker',
+        'amal_tracker',
+        const AmalTrackerView(),
+      ),
+      (Icons.school, 'learning', 'learning', const LearningView()),
+      (
+        Icons.card_giftcard,
+        'greeting_card',
+        'greeting_card',
+        const GreetingCardView(),
+      ),
+      (
+        Icons.alarm_add,
+        'custom_reminder',
+        'custom_reminder',
+        const CustomReminderView(),
+      ),
+      (Icons.person, 'profile', 'profile', const ProfileView()),
     ];
     return ThemedScaffold(
       appBar: PremiumAppBar(

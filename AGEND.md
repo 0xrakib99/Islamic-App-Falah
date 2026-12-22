@@ -99,3 +99,30 @@ The main purpose of this app is to help Muslim users beautifully manage Friday s
 - **Phase 1-10: Complete** (v1.0.0+3)
 - **All 10 phases complete. Next: phone test / publish decision.**
 - GitHub repo রাকিব তৈরি করলে (`falah`) code push হবে
+
+---
+
+## আজ শুক্রবার agenda gap integration (v23)
+
+Rakib's 17-phase "আজ শুক্রবার" agenda merged INTO Falah — duplicates
+not rebuilt. Already in Falah: prayer times/notifications/BD location,
+full Quran incl. Kahf/font/bookmark, dua/hadith favorites, tasbih
+target/vibration, Friday amal 4 sections, Hijri/English/Bangla
+calendar + important days, 15 themes, settings language/theme/about,
+splash logo, prayed checks.
+
+Gap added in v23: first-launch onboarding (replay in Settings),
+home greeting + Friday countdown + daily hadith + quick actions,
+Friday sunnah checklist (weekly persisted) + durood counter/collection
+copy/share, Kahf reading progress, dua/hadith copy+share, custom
+tasbih + history, Amal Tracker (prayer/Quran/durood/good deeds,
+weekly + monthly stats, Friday journal), Learning articles
+(categories, saved) + Islamic quiz (score/explanation), custom
+reminders (title/time/days, scheduled notifications), Friday
+greeting card maker (4 templates, custom text/name, save to gallery,
+share image), Profile (name/picture/info), Hive boxes for new data
+(userBox, amalBox, tasbihBox, bookmarkBox, settingsBox, journalBox,
+reminderBox); existing SharedPreferences data untouched.
+Bottom navigation unchanged (Home/Prayer/Quran/More) — agenda nav
+(Home/Amal/Friday/Learn/Profile) integrated via More + quick actions
+instead of duplicating navigation.

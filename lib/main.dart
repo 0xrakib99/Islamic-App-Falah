@@ -5,10 +5,12 @@ import 'package:get/get.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'package:falah/controllers/app_controller.dart';
+import 'package:falah/controllers/aj_controller.dart';
 import 'package:falah/controllers/home_controller.dart';
 import 'package:falah/services/notification_service.dart';
 import 'package:falah/core/translations.dart';
 import 'package:falah/screens/feature_views.dart' show QuranData;
+import 'package:falah/screens/aj_views.dart' show OnboardingView;
 import 'package:falah/screens/main_views.dart';
 
 Future<void> main() async {
@@ -18,6 +20,8 @@ Future<void> main() async {
   final controller = Get.put(AppController(), permanent: true);
   HomeBinding().dependencies();
   await controller.load();
+  final aj = Get.put(AjController(), permanent: true);
+  await aj.load();
   // Create HomeController before first frame: its onInit sets Rx values,
   // which must not happen during HomeView build (red error on phone).
   Get.find<HomeController>();
@@ -131,6 +135,12 @@ class _SplashGateState extends State<SplashGate> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      _done ? const Shell() : const SplashView();
+  Widget build(BuildContext context) {
+    if (!_done) return const SplashView();
+    return Obx(
+      () => Get.find<AjController>().onboardingDone.value
+          ? const Shell()
+          : const OnboardingView(),
+    );
+  }
 }
