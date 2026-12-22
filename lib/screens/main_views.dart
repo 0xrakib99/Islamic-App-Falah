@@ -539,33 +539,39 @@ class PrayerSection extends GetView<HomeController> {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            // v25 (Rakib): more space between the time
+                            // and a smaller check circle; padding keeps
+                            // the tap target usable.
+                            const SizedBox(width: 24),
                             InkWell(
                               key: ValueKey('prayed_${w.name}'),
                               customBorder: const CircleBorder(),
                               onTap: () => app.togglePrayed(now, w),
-                              child: Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: isChecked
-                                      ? const Color(0xFF3FA45B)
-                                      : Colors.transparent,
-                                  border: Border.all(
+                              child: Padding(
+                                padding: const EdgeInsets.all(6),
+                                child: Container(
+                                  width: 28,
+                                  height: 28,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
                                     color: isChecked
                                         ? const Color(0xFF3FA45B)
-                                        : Colors.white38,
-                                    width: 1.6,
+                                        : Colors.transparent,
+                                    border: Border.all(
+                                      color: isChecked
+                                          ? const Color(0xFF3FA45B)
+                                          : Colors.white38,
+                                      width: 1.6,
+                                    ),
                                   ),
+                                  child: isChecked
+                                      ? const Icon(
+                                          Icons.check,
+                                          color: Colors.white,
+                                          size: 16,
+                                        )
+                                      : null,
                                 ),
-                                child: isChecked
-                                    ? const Icon(
-                                        Icons.check,
-                                        color: Colors.white,
-                                        size: 22,
-                                      )
-                                    : null,
                               ),
                             ),
                           ],
@@ -578,7 +584,10 @@ class PrayerSection extends GetView<HomeController> {
             ),
           ),
           const SizedBox(height: 16),
-          // Today's amal: prayed count + shortcuts to real screens.
+          // Today's amal: prayed count + progress dots only (v25).
+          // No shortcut icons here: Quran/Dua/Tasbih/Important Amal/
+          // Hadith each have exactly one entry (bottom nav / More),
+          // Rakib reported the shortcuts as duplicates.
           Container(
             padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
             decoration: BoxDecoration(
@@ -586,111 +595,44 @@ class PrayerSection extends GetView<HomeController> {
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text(
-                  '${'today_amal'.tr} · ${num(prayed)}/${num(5)}',
-                  style: const TextStyle(color: Colors.white70),
+                Flexible(
+                  child: Text(
+                    '${'today_amal'.tr} · ${num(prayed)}/${num(5)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white70),
+                  ),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _AmalShortcut(
-                        icon: Icons.menu_book,
-                        labelKey: 'quran',
-                        accent: accent,
-                        onTap: () => app.shellIndex.value = 1,
+                const Spacer(),
+                for (var i = 0; i < 5; i++)
+                  Container(
+                    width: 14,
+                    height: 14,
+                    margin: const EdgeInsets.only(left: 8),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: i < prayed
+                          ? const Color(0xFF3FA45B)
+                          : Colors.transparent,
+                      border: Border.all(
+                        color: i < prayed
+                            ? const Color(0xFF3FA45B)
+                            : Colors.white38,
+                        width: 1.6,
                       ),
                     ),
-                    Expanded(
-                      child: _AmalShortcut(
-                        icon: Icons.volunteer_activism,
-                        labelKey: 'dua',
-                        accent: accent,
-                        onTap: () => Get.to(() => const DuaView()),
-                      ),
-                    ),
-                    Expanded(
-                      child: _AmalShortcut(
-                        icon: Icons.favorite_border,
-                        labelKey: 'tasbih',
-                        accent: accent,
-                        onTap: () => Get.to(() => const TasbihView()),
-                      ),
-                    ),
-                    Expanded(
-                      child: _AmalShortcut(
-                        icon: Icons.eco_outlined,
-                        labelKey: 'important_amal',
-                        accent: accent,
-                        onTap: () => Get.to(() => const ImportantAmalView()),
-                      ),
-                    ),
-                    Expanded(
-                      child: _AmalShortcut(
-                        icon: Icons.wb_sunny_outlined,
-                        labelKey: 'hadith',
-                        accent: accent,
-                        onTap: () => Get.to(() => const HadithView()),
-                      ),
-                    ),
-                  ],
-                ),
+                    child: i < prayed
+                        ? const Icon(Icons.check, color: Colors.white, size: 10)
+                        : null,
+                  ),
               ],
             ),
           ),
         ],
       );
     });
-  }
-}
-
-class _AmalShortcut extends StatelessWidget {
-  const _AmalShortcut({
-    required this.icon,
-    required this.labelKey,
-    required this.accent,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String labelKey;
-  final Color accent;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      customBorder: const CircleBorder(),
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: accent.withValues(alpha: 0.55)),
-              color: accent.withValues(alpha: 0.12),
-            ),
-            child: Icon(icon, color: accent, size: 25),
-          ),
-          const SizedBox(height: 5),
-          SizedBox(
-            width: 58,
-            child: Text(
-              labelKey.tr,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70, fontSize: 11),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 
@@ -862,18 +804,6 @@ class SettingsView extends StatelessWidget {
               onChanged: c.setDark,
             ),
             const Divider(height: 32),
-            ListTile(
-              leading: const Icon(Icons.person),
-              title: Text('profile'.tr),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Get.to(() => const ProfileView()),
-            ),
-            ListTile(
-              leading: const Icon(Icons.alarm_add),
-              title: Text('custom_reminder'.tr),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Get.to(() => const CustomReminderView()),
-            ),
             ListTile(
               leading: const Icon(Icons.replay),
               title: Text('replay_onboarding'.tr),

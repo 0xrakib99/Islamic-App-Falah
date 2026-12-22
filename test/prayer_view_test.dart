@@ -168,7 +168,8 @@ void main() {
     await tester.tap(fajrCheck);
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(find.byIcon(Icons.check), findsOneWidget);
+    // v25: check in the waqt circle + filled amal progress dot.
+    expect(find.byIcon(Icons.check), findsNWidgets(2));
     final app = Get.find<AppController>();
     expect(app.isPrayed(DateTime.now(), Waqt.fajr), isTrue);
     await tester.scrollUntilVisible(find.textContaining('আজকের আমল'), 200);
@@ -176,7 +177,8 @@ void main() {
     // Leave and re-enter: mark still there.
     await tester.pumpWidget(const SizedBox.shrink());
     await pumpPrayer(tester, const Size(390, 844));
-    expect(find.byIcon(Icons.check), findsOneWidget);
+    // v25: check in the waqt circle + filled amal progress dot.
+    expect(find.byIcon(Icons.check), findsNWidgets(2));
     expect(tester.takeException(), isNull);
     await cleanup(tester);
   });

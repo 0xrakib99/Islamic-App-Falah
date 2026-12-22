@@ -14,8 +14,6 @@ import 'package:falah/controllers/aj_controller.dart';
 import 'package:falah/controllers/app_controller.dart';
 import 'package:falah/data/aj_data.dart';
 import 'package:falah/data/islamic_data.dart';
-import 'package:falah/screens/feature_views.dart'
-    show DuaView, FridayView, TasbihView;
 import 'package:falah/screens/main_views.dart'
     show SettingsActionButton, SettingsView, gold, green;
 import 'package:falah/services/prayer_service.dart';
@@ -202,6 +200,9 @@ class _OnboardingViewState extends State<OnboardingView> {
 }
 
 // ---------------- Home extras ----------------
+// Greeting, Friday countdown (info only) and daily hadith.
+// No quick-action chips (v25): every feature has one entry only
+// (bottom nav or More); Rakib reported the chips as duplicates.
 class HomeExtras extends StatelessWidget {
   const HomeExtras({super.key});
   @override
@@ -244,8 +245,6 @@ class HomeExtras extends StatelessWidget {
                           '${_num(countdown.inMinutes % 60)} ${'minutes'.tr}',
                 style: const TextStyle(color: gold),
               ),
-              trailing: const Icon(Icons.chevron_right, color: Colors.white70),
-              onTap: () => Get.to(() => const FridayView()),
             ),
           ),
           Card(
@@ -276,37 +275,10 @@ class HomeExtras extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _quick(
-                Icons.track_changes,
-                'amal_tracker',
-                const AmalTrackerView(),
-              ),
-              _quick(Icons.school, 'learning', const LearningView()),
-              _quick(
-                Icons.card_giftcard,
-                'greeting_card',
-                const GreetingCardView(),
-              ),
-              _quick(Icons.volunteer_activism, 'dua', const DuaView()),
-              _quick(Icons.fingerprint, 'tasbih', const TasbihView()),
-            ],
-          ),
-          const SizedBox(height: 16),
         ],
       );
     });
   }
-
-  Widget _quick(IconData icon, String key, Widget page) => ActionChip(
-    avatar: Icon(icon, size: 18, color: gold),
-    label: Text(key.tr),
-    onPressed: () => Get.to(() => page),
-  );
 }
 
 // ---------------- Friday sunnah + durood ----------------
@@ -1375,4 +1347,3 @@ class TasbihExtras extends StatelessWidget {
     });
   }
 }
-
