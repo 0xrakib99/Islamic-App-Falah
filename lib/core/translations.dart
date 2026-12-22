@@ -147,24 +147,6 @@ class AppTranslations extends Translations {
       'save_failed': 'সংরক্ষণ হয়নি, আবার চেষ্টা করুন',
       'profile': 'প্রোফাইল',
       'profile_info': 'আপনার সম্পর্কে',
-      'replay_onboarding': 'পরিচিতি আবার দেখুন',
-      'custom_tasbih': 'নিজের তাসবিহ',
-      'count': 'গণনা',
-      'tasbih_history': 'তাসবিহ ইতিহাস',
-      'no_history': 'এখনো ইতিহাস নেই',
-      'skip': 'এড়িয়ে যান',
-      'get_started': 'শুরু করুন',
-      'onboard1_title': 'Falah-এ স্বাগতম',
-      'onboard1_body':
-          'নামাজের সময়, countdown ও reminder — বাংলাদেশের ৬৪ জেলা ও থানা অনুযায়ী, সম্পূর্ণ offline।',
-      'onboard2_title': 'কুরআন, দোয়া ও হাদিস',
-      'onboard2_body':
-          'পুরো কুরআন বাংলা অর্থ ও উচ্চারণসহ, দোয়া, হাদিস ও তাসবিহ এক app-এ।',
-      'onboard3_title': 'শুক্রবারের বিশেষ আমল',
-      'onboard3_body':
-          'জুম্মার আমল, সুন্নত checklist, দরুদ ও আমল tracker দিয়ে প্রতি শুক্রবার হোক বরকতের নতুন শুরু।',
-      'about_purpose':
-          'এই অ্যাপের মূল উদ্দেশ্য হলো মুসলিম ব্যবহারকারীদের শুক্রবারের বিশেষ আমল, ইসলামিক শিক্ষা, কুরআন, দোয়া, তাসবিহ এবং দৈনন্দিন ইসলামিক অভ্যাস সুন্দরভাবে পরিচালনা করতে সাহায্য করা।',
     },
     'en': {
       'app_name': 'Falah',
@@ -310,24 +292,6 @@ class AppTranslations extends Translations {
       'save_failed': 'Save failed, try again',
       'profile': 'Profile',
       'profile_info': 'About you',
-      'replay_onboarding': 'Replay introduction',
-      'custom_tasbih': 'Custom tasbih',
-      'count': 'Count',
-      'tasbih_history': 'Tasbih history',
-      'no_history': 'No history yet',
-      'skip': 'Skip',
-      'get_started': 'Get started',
-      'onboard1_title': 'Welcome to Falah',
-      'onboard1_body':
-          'Prayer times, countdown and reminders for all 64 districts and thanas of Bangladesh, fully offline.',
-      'onboard2_title': 'Quran, dua & hadith',
-      'onboard2_body':
-          'Full Quran with Bangla meaning and pronunciation, dua, hadith and tasbih in one app.',
-      'onboard3_title': 'Friday special amal',
-      'onboard3_body':
-          'Friday amal, sunnah checklist, durood and amal tracker — every Friday a new beginning of blessing.',
-      'about_purpose':
-          'The main purpose of this app is to help Muslim users beautifully manage Friday special amal, Islamic education, the Quran, dua, tasbih and daily Islamic habits.',
     },
   };
 }

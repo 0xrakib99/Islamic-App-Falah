@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:falah/controllers/aj_controller.dart';
 import 'package:falah/data/aj_data.dart';
@@ -76,11 +78,23 @@ void main() {
     expect(fridaySunnah.length, 10);
   });
 
-  test('onboarding flag defaults and toggles in memory', () async {
-    final aj = AjController();
-    await aj.replayOnboarding();
-    expect(aj.onboardingDone.value, isFalse);
-    await aj.completeOnboarding();
-    expect(aj.onboardingDone.value, isTrue);
+  test('no onboarding: splash then Home shell directly', () {
+    final main = File('lib/main.dart').readAsStringSync();
+    expect(main, contains('SplashView')); // logo splash stays
+    expect(main, contains('SplashGate'));
+    expect(main, contains('return const Shell();'));
+    for (final p in [
+      'lib/main.dart',
+      'lib/controllers/aj_controller.dart',
+      'lib/screens/aj_views.dart',
+      'lib/screens/main_views.dart',
+      'lib/core/translations.dart',
+    ]) {
+      expect(
+        File(p).readAsStringSync().toLowerCase(),
+        isNot(contains('onboard')),
+        reason: p,
+      );
+    }
   });
 }

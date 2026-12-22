@@ -10,7 +10,6 @@ import 'package:falah/controllers/home_controller.dart';
 import 'package:falah/services/notification_service.dart';
 import 'package:falah/core/translations.dart';
 import 'package:falah/screens/feature_views.dart' show QuranData;
-import 'package:falah/screens/aj_views.dart' show OnboardingView;
 import 'package:falah/screens/main_views.dart';
 
 Future<void> main() async {
@@ -137,10 +136,6 @@ class _SplashGateState extends State<SplashGate> {
   @override
   Widget build(BuildContext context) {
     if (!_done) return const SplashView();
-    return Obx(
-      () => Get.find<AjController>().onboardingDone.value
-          ? const Shell()
-          : const OnboardingView(),
-    );
+    return const Shell();
   }
 }

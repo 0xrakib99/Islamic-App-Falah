@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:get/get.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// "আজ শুক্রবার" agenda gap features (v23): only what Falah did not
 /// already have. New data lives in Hive boxes (agenda Phase 16);
@@ -13,11 +12,9 @@ class AjController extends GetxController {
   Box<dynamic>? _amal;
   Box<dynamic>? _tasbih;
   Box<dynamic>? _bookmark;
-  Box<dynamic>? _settings;
   Box<dynamic>? _journal;
   Box<dynamic>? _reminder;
 
-  final onboardingDone = true.obs;
   final profileName = ''.obs;
   final profileInfo = ''.obs;
   final profileImageB64 = ''.obs;
@@ -64,23 +61,11 @@ class AjController extends GetxController {
       _amal = await Hive.openBox<dynamic>('amalBox');
       _tasbih = await Hive.openBox<dynamic>('tasbihBox');
       _bookmark = await Hive.openBox<dynamic>('bookmarkBox');
-      _settings = await Hive.openBox<dynamic>('settingsBox');
       _journal = await Hive.openBox<dynamic>('journalBox');
       _reminder = await Hive.openBox<dynamic>('reminderBox');
     } catch (_) {
       // Storage unavailable (e.g. some test/web contexts): features
       // still work in-memory for the session.
-    }
-    final prefs = await SharedPreferences.getInstance();
-    final seen = _settings?.get('onboardingDone') as bool?;
-    if (seen != null) {
-      onboardingDone.value = seen;
-    } else if (prefs.containsKey('districtId') || prefs.containsKey('bangla')) {
-      // Existing Falah user updating: do not force onboarding.
-      onboardingDone.value = true;
-      await _settings?.put('onboardingDone', true);
-    } else {
-      onboardingDone.value = false;
     }
     profileName.value = (_user?.get('name') as String?) ?? '';
     profileInfo.value = (_user?.get('info') as String?) ?? '';
@@ -125,16 +110,6 @@ class AjController extends GetxController {
         v.map((k, val) => MapEntry('$k', (val as num?)?.toInt() ?? 0)),
       );
     }
-  }
-
-  Future<void> completeOnboarding() async {
-    onboardingDone.value = true;
-    await _settings?.put('onboardingDone', true);
-  }
-
-  Future<void> replayOnboarding() async {
-    onboardingDone.value = false;
-    await _settings?.put('onboardingDone', false);
   }
 
   Future<void> saveProfile({

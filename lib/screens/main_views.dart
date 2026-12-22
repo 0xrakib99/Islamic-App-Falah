@@ -991,15 +991,6 @@ class SettingsView extends StatelessWidget {
               onChanged: c.setDark,
             ),
             const Divider(height: 32),
-            ListTile(
-              leading: const Icon(Icons.replay),
-              title: Text('replay_onboarding'.tr),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () async {
-                await ajController().replayOnboarding();
-                Get.back();
-              },
-            ),
             const SizedBox(height: 16),
             Text('about'.tr, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
