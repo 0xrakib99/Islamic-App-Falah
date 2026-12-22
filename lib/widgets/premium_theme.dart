@@ -182,12 +182,14 @@ class ThemedScaffold extends StatelessWidget {
     required this.appBar,
     required this.body,
     this.floatingActionButton,
+    this.bottomNavigationBar,
     this.plain = false,
   });
 
   final PreferredSizeWidget appBar;
   final Widget body;
   final Widget? floatingActionButton;
+  final Widget? bottomNavigationBar;
   final bool plain;
 
   @override
@@ -304,6 +306,7 @@ class ThemedScaffold extends StatelessWidget {
         backgroundColor: plain ? const Color(0xFF101613) : Colors.transparent,
         appBar: appBar,
         floatingActionButton: floatingActionButton,
+        bottomNavigationBar: bottomNavigationBar,
         body: Stack(
           fit: StackFit.expand,
           children: [

@@ -53,8 +53,9 @@ class AppController extends GetxController {
   final lastAyah = 1.obs;
   final hasLastRead = false.obs;
   final favSurahs = <int>{}.obs;
-  final audioSpeed = 0.45.obs;
+  final audioSpeed = 1.0.obs;
   final audioAutoplayNext = true.obs;
+  final qariId = 'alafasy'.obs;
 
   /// Prayed check marks, key 'yyyy-MM-dd_waqt' (Prayer screen, v22).
   final prayedChecks = <String, bool>{}.obs;
@@ -168,8 +169,12 @@ class AppController extends GetxController {
           .map(int.tryParse)
           .whereType<int>(),
     );
-    audioSpeed.value = (_prefs.getDouble('audioSpeed') ?? 0.45).clamp(0.3, 0.7);
+    // v30 real recitation: speed is a playback rate (0.5-2.0); an old
+    // TTS speech rate (<0.5) migrates to normal 1.0x.
+    final savedSpeed = _prefs.getDouble('audioSpeed') ?? 1.0;
+    audioSpeed.value = savedSpeed < 0.5 ? 1.0 : savedSpeed.clamp(0.5, 2.0);
     audioAutoplayNext.value = _prefs.getBool('audioAutoplayNext') ?? true;
+    qariId.value = _prefs.getString('qariId') ?? 'alafasy';
     tasbihTarget.value = _prefs.getInt('tasbihTarget') ?? 33;
     for (final k in _prefs.getKeys().where((k) => k.startsWith('tasbih_'))) {
       tasbihCounts[k.substring(7)] = _prefs.getInt(k) ?? 0;
@@ -537,13 +542,18 @@ class AppController extends GetxController {
   }
 
   Future<void> setAudioSpeed(double v) async {
-    audioSpeed.value = v.clamp(0.3, 0.7);
+    audioSpeed.value = v.clamp(0.5, 2.0);
     await _prefs.setDouble('audioSpeed', audioSpeed.value);
   }
 
   Future<void> setAudioAutoplayNext(bool v) async {
     audioAutoplayNext.value = v;
     await _prefs.setBool('audioAutoplayNext', v);
+  }
+
+  Future<void> setQariId(String id) async {
+    qariId.value = id;
+    await _prefs.setString('qariId', id);
   }
 
   // ---- Phase 8: tasbih ----
